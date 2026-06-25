@@ -1,0 +1,188 @@
+import os
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
+from django.db.models import Max
+from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from chat.broadcast import broadcast_new_message
+from chat.models import Conversation, ConversationMember, Message
+from chat.serializers import (
+    ConversationCreateSerializer,
+    ConversationSerializer,
+    MessageCreateSerializer,
+    MessageSerializer,
+)
+from common.scoping import users_can_collaborate
+from resources.models import validate_upload_extension
+
+User = get_user_model()
+
+_IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
+
+
+def _user_conversations(user):
+    conv_ids = ConversationMember.objects.filter(user=user).values_list(
+        'conversation_id', flat=True,
+    )
+    return Conversation.objects.filter(id__in=conv_ids).prefetch_related(
+        'members__user',
+    )
+
+
+def _find_direct_conversation(user_a, user_b):
+    conv_ids_a = set(
+        ConversationMember.objects.filter(user=user_a).values_list(
+            'conversation_id', flat=True,
+        )
+    )
+    conv_ids_b = set(
+        ConversationMember.objects.filter(user=user_b).values_list(
+            'conversation_id', flat=True,
+        )
+    )
+    shared = conv_ids_a & conv_ids_b
+    if not shared:
+        return None
+    return Conversation.objects.filter(
+        id__in=shared,
+        type=Conversation.Type.DIRECT,
+    ).first()
+
+
+def _message_type_for_file(filename):
+    ext = os.path.splitext(filename)[1].lower()
+    if ext in _IMAGE_EXTENSIONS:
+        return Message.MessageType.IMAGE
+    return Message.MessageType.FILE
+
+
+class ConversationListCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        qs = _user_conversations(request.user).annotate(
+            last_msg_at=Max('messages__created_at'),
+        ).order_by('-last_msg_at', '-created_at')
+        serializer = ConversationSerializer(
+            qs, many=True, context={'request': request},
+        )
+        return Response(serializer.data)
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = ConversationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        conv_type = data['type']
+        participant_ids = set(data.get('participant_ids', []))
+
+        if conv_type == Conversation.Type.DIRECT:
+            if len(participant_ids) != 1:
+                return Response(
+                    {'detail': 'Direct chat requires exactly one other participant.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            other = User.objects.filter(pk=participant_ids.pop()).first()
+            if other is None or not users_can_collaborate(request.user, other):
+                return Response(
+                    {'detail': 'Cannot collaborate with this user.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            existing = _find_direct_conversation(request.user, other)
+            if existing:
+                return Response(
+                    ConversationSerializer(
+                        existing, context={'request': request},
+                    ).data,
+                )
+            conversation = Conversation.objects.create(type=conv_type)
+            ConversationMember.objects.create(conversation=conversation, user=request.user)
+            ConversationMember.objects.create(conversation=conversation, user=other)
+        else:
+            conversation = Conversation.objects.create(
+                type=conv_type,
+                name=data.get('name', ''),
+                organization=request.user.organization,
+            )
+            ConversationMember.objects.create(conversation=conversation, user=request.user)
+            for uid in participant_ids:
+                user = User.objects.filter(pk=uid).first()
+                if user and users_can_collaborate(request.user, user):
+                    ConversationMember.objects.get_or_create(
+                        conversation=conversation,
+                        user=user,
+                    )
+
+        return Response(
+            ConversationSerializer(conversation, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ConversationMessageListCreateView(generics.ListCreateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = MessageSerializer
+
+    def get_queryset(self):
+        conv = self._get_conversation()
+        return Message.objects.filter(conversation=conv).select_related('sender')
+
+    def get_serializer_class(self):
+        if self.request.method == 'POST':
+            return MessageCreateSerializer
+        return MessageSerializer
+
+    def create(self, request, *args, **kwargs):
+        conv = self._get_conversation()
+        serializer = MessageCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        uploaded = request.FILES.get('file')
+
+        if uploaded:
+            try:
+                validate_upload_extension(uploaded.name)
+            except DjangoValidationError as exc:
+                raise ValidationError({'file': exc.messages}) from exc
+            msg_type = _message_type_for_file(uploaded.name)
+            message = Message.objects.create(
+                conversation=conv,
+                sender=request.user,
+                content=data.get('content') or uploaded.name,
+                type=msg_type,
+                file=uploaded,
+                file_name=uploaded.name,
+            )
+        else:
+            content = data.get('content', '').strip()
+            if not content:
+                raise ValidationError({'content': 'Message cannot be empty.'})
+            message = Message.objects.create(
+                conversation=conv,
+                sender=request.user,
+                content=content,
+                type=data.get('type', Message.MessageType.TEXT),
+            )
+
+        message = Message.objects.select_related('sender').get(pk=message.pk)
+        broadcast_new_message(message, request=request)
+        return Response(
+            MessageSerializer(message, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    def _get_conversation(self):
+        conv_id = self.kwargs['pk']
+        if not ConversationMember.objects.filter(
+            conversation_id=conv_id,
+            user=self.request.user,
+        ).exists():
+            from rest_framework.exceptions import NotFound
+            raise NotFound()
+        return Conversation.objects.get(pk=conv_id)

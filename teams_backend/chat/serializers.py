@@ -1,0 +1,116 @@
+from rest_framework import serializers
+
+from accounts.serializers import UserSerializer
+from chat.models import Conversation, Message
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    sender_name = serializers.CharField(source='sender.full_name', read_only=True)
+    file_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Message
+        fields = (
+            'id',
+            'conversation',
+            'sender',
+            'sender_name',
+            'content',
+            'type',
+            'file_name',
+            'file_url',
+            'created_at',
+        )
+        read_only_fields = ('id', 'conversation', 'sender', 'created_at', 'file_name', 'file_url')
+
+    def get_file_url(self, obj):
+        url = obj.attachment_url
+        if not url:
+            return ''
+        request = self.context.get('request')
+        if request and url.startswith('/'):
+            return request.build_absolute_uri(url)
+        return url
+
+
+class MessageCreateSerializer(serializers.Serializer):
+    content = serializers.CharField(required=False, allow_blank=True, default='')
+    type = serializers.ChoiceField(
+        choices=Message.MessageType.choices,
+        required=False,
+        default=Message.MessageType.TEXT,
+    )
+
+    def validate(self, attrs):
+        content = attrs.get('content', '').strip()
+        attrs['content'] = content
+        return attrs
+
+
+class ConversationSerializer(serializers.ModelSerializer):
+    last_message = serializers.SerializerMethodField()
+    unread_count = serializers.SerializerMethodField()
+    participants = serializers.SerializerMethodField()
+    display_name = serializers.SerializerMethodField()
+    avatar_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Conversation
+        fields = (
+            'id',
+            'type',
+            'name',
+            'classroom',
+            'organization',
+            'participants',
+            'display_name',
+            'avatar_url',
+            'last_message',
+            'unread_count',
+            'created_at',
+        )
+
+    def get_last_message(self, obj):
+        msg = obj.messages.order_by('-created_at').first()
+        if msg:
+            return MessageSerializer(msg, context=self.context).data
+        return None
+
+    def get_unread_count(self, obj):
+        user = self.context['request'].user
+        membership = obj.members.filter(user=user).first()
+        if not membership or not membership.last_read_message_id:
+            return obj.messages.count()
+        return obj.messages.filter(id__gt=membership.last_read_message_id).count()
+
+    def get_participants(self, obj):
+        users = [member.user for member in obj.members.all()]
+        return UserSerializer(users, many=True).data
+
+    def get_display_name(self, obj):
+        user = self.context['request'].user
+        if obj.type == Conversation.Type.DIRECT:
+            other = obj.members.exclude(user=user).select_related('user').first()
+            if other:
+                return other.user.full_name or other.user.email
+        if obj.name:
+            return obj.name
+        return 'Group chat'
+
+    def get_avatar_url(self, obj):
+        user = self.context['request'].user
+        if obj.type == Conversation.Type.DIRECT:
+            other = obj.members.exclude(user=user).select_related('user').first()
+            if other:
+                return other.user.avatar_url or ''
+        return ''
+
+
+class ConversationCreateSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=Conversation.Type.choices)
+    name = serializers.CharField(required=False, allow_blank=True, default='')
+    participant_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        default=list,
+    )
