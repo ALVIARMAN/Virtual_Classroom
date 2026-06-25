@@ -5,10 +5,10 @@ services:
     image: mysql:8.0
     container_name: alvi_teams_db
     environment:
-      MYSQL_DATABASE: teams
-      MYSQL_ROOT_PASSWORD: root_password_secure
-      MYSQL_USER: alvi_teams_user
-      MYSQL_PASSWORD: alvi_teams_pass
+      MYSQL_DATABASE: msteams
+      MYSQL_ROOT_PASSWORD: 
+      MYSQL_USER: root
+      MYSQL_PASSWORD: 
     ports:
       - "3306:3306"
     volumes:
