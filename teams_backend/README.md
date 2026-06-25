@@ -5,7 +5,7 @@ Django + DRF + Channels backend for the Alvi Teams educational collaboration pla
 ## Quick start
 
 ```bash
-cd alvi_teams_backend
+cd teams_backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env

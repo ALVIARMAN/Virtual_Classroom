@@ -1,0 +1,40 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - 'alvi_teams_backend/**'
+  pull_request:
+    paths:
+      - 'alvi_teams_backend/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: alvi_teams_backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y default-libmysqlclient-dev pkg-config
+          pip install -r requirements.txt
+
+      - name: Lint
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Migrate and test
+        env:
+          TESTING: 'true'
+          SECRET_KEY: test-secret
+        run: |
+          python manage.py migrate --noinput
+          pytest
