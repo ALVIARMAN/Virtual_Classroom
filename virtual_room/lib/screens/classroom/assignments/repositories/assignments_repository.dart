@@ -82,4 +82,7 @@ class AssignmentsRepository {
     required List<PlatformFile> files,
   }) =>
       _api.submitAssignment(assignmentId: assignmentId, files: files);
+
+  Future<void> deleteSubmission(String assignmentId) =>
+      _api.deleteSubmission(assignmentId);
 }

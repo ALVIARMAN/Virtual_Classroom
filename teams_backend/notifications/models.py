@@ -7,7 +7,10 @@ from common.models import TimestampedModel
 class Notification(TimestampedModel):
     class NotificationType(models.TextChoices):
         NEW_ASSIGNMENT = 'NEW_ASSIGNMENT', 'New Assignment'
+        SUBMISSION_RECEIVED = 'SUBMISSION_RECEIVED', 'Submission Received'
         GRADE_PUBLISHED = 'GRADE_PUBLISHED', 'Grade Published'
+        NEW_ANNOUNCEMENT = 'NEW_ANNOUNCEMENT', 'New Announcement'
+        NEW_COMMENT = 'NEW_COMMENT', 'New Comment'
         NEW_MESSAGE = 'NEW_MESSAGE', 'New Message'
         ENROLLMENT_REQUEST = 'ENROLLMENT_REQUEST', 'Enrollment Request'
         INVITATION = 'INVITATION', 'Invitation'

@@ -43,3 +43,18 @@ python test_e2e_scenario.py --personal
 | chat | REST + multiplexed WebSocket |
 | notifications | In-app + WS push |
 | calendar_app | Events + deadline aggregation |
+
+
+# Build the backend image
+sudo docker build -t alviarman455/alvi_teams:backend .
+
+# Push to Docker Hub
+sudo docker push alviarman455/alvi_teams:backend
+
+
+# Build the frontend image
+sudo docker build -t alviarman455/alvi_teams:frontend .
+
+# Push to Docker Hub
+sudo docker push alviarman455/alvi_teams:frontend
+

@@ -26,17 +26,17 @@ class VirtualClassCard extends StatelessWidget {
       margin: margin ?? const EdgeInsets.all(0),
       child: Material(
         color: backgroundColor ?? theme.colorScheme.surface,
-        elevation: elevation ?? 2,
-        borderRadius: BorderRadius.circular(8),
+        elevation: elevation ?? 0,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
             padding: padding ?? const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: theme.colorScheme.outline.withOpacity(0.2),
+                color: theme.colorScheme.outline.withValues(alpha: 0.1),
                 width: 1,
               ),
             ),

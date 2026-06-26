@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../config/virtual_class_theme.dart';
 import '../activity/screens/activity_feed_screen.dart';
 import '../assignments/screens/assignments_list_screen.dart';
 import '../documents/screens/documents_screen.dart';
 import '../grades/screens/grades_screen.dart';
 import '../members/screens/members_screen.dart';
-import '../resources/screens/resources_screen.dart';
 import '../settings/screens/class_settings_screen.dart';
 import '../shared/providers/classroom_session_provider.dart';
 import '../shared/widgets/classroom_error_view.dart';
@@ -19,7 +19,6 @@ enum ClassDetailTab {
   documents(Icons.folder_copy_outlined, 'Documents'),
   grades(Icons.grade_outlined, 'Grades'),
   members(Icons.people_outline, 'Members'),
-  resources(Icons.folder_outlined, 'Resources'),
   settings(Icons.settings_outlined, 'Settings');
 
   const ClassDetailTab(this.icon, this.label);
@@ -67,8 +66,6 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
         return GradesScreen(classId: widget.classId);
       case ClassDetailTab.members:
         return MembersScreen(classId: widget.classId);
-      case ClassDetailTab.resources:
-        return ResourcesScreen(classId: widget.classId);
       case ClassDetailTab.settings:
         return ClassSettingsScreen(classId: widget.classId);
     }
@@ -98,6 +95,11 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
         return Scaffold(
           appBar: AppBar(
             title: Text(data.classroom.name),
+            flexibleSpace: Container(
+              decoration: const BoxDecoration(
+                gradient: VirtualClassTheme.primaryGradient,
+              ),
+            ),
             bottom: TabBar(
               controller: controller,
               isScrollable: true,

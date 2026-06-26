@@ -8,6 +8,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
     reaction_count = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
     classroom_id = serializers.IntegerField(write_only=True, required=False)
+    comments = serializers.SerializerMethodField()
 
     class Meta:
         model = Announcement
@@ -24,15 +25,19 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             'pin_status',
             'reaction_count',
             'comment_count',
+            'comments',
             'created_at',
         )
-        read_only_fields = ('id', 'author', 'classroom', 'is_published', 'created_at')
+        read_only_fields = ('id', 'author', 'classroom', 'is_published', 'created_at', 'comments')
 
     def get_reaction_count(self, obj):
         return obj.reactions.count()
 
     def get_comment_count(self, obj):
         return obj.comments.count()
+
+    def get_comments(self, obj):
+        return CommentSerializer(obj.comments.all().order_by('created_at'), many=True).data
 
 
 class CommentSerializer(serializers.ModelSerializer):

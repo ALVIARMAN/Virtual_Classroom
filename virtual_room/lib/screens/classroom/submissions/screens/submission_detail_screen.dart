@@ -80,6 +80,40 @@ class _SubmissionDetailScreenState extends ConsumerState<SubmissionDetailScreen>
     }
   }
 
+  Future<void> _deleteSubmission() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Submission?'),
+        content: const Text('This will remove all your submitted files for this assignment.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _submitting = true);
+    try {
+      await ref.read(assignmentsRepositoryProvider).deleteSubmission(widget.assignment.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Submission deleted')),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) showClassroomErrorSnackBar(context, e);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   Future<void> _grade() async {
     final pointsCtrl = TextEditingController(text: _submission.pointsAwarded?.toString() ?? '');
     final feedbackCtrl = TextEditingController(text: _submission.feedback);
@@ -184,16 +218,30 @@ class _SubmissionDetailScreenState extends ConsumerState<SubmissionDetailScreen>
               ),
             if (!widget.isTeacher) ...[
               const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _submitting ? null : _replaceSubmission,
-                icon: _submitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.upload_file),
-                label: const Text('Replace Submission'),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _submitting ? null : _replaceSubmission,
+                      icon: _submitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.upload_file),
+                      label: const Text('Replace Submission'),
+                    ),
+                  ),
+                  if (submission.files.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      onPressed: _submitting ? null : _deleteSubmission,
+                      icon: const Icon(Icons.delete_outline),
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ],
+                ],
               ),
             ],
             if (widget.isTeacher) ...[

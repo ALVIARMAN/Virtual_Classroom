@@ -968,10 +968,10 @@ services:
     image: mysql:8.0
     container_name: alvi_teams_db
     environment:
-      MYSQL_DATABASE: alvi_teams
-      MYSQL_ROOT_PASSWORD: root_password_secure
-      MYSQL_USER: alvi_teams_user
-      MYSQL_PASSWORD: alvi_teams_pass
+      MYSQL_DATABASE: msteams
+      MYSQL_ROOT_PASSWORD: alvi123
+      MYSQL_USER: alvi
+      MYSQL_PASSWORD: alvi123
     ports:
       - "3306:3306"
     volumes:
@@ -1000,10 +1000,11 @@ services:
       - "8000:8000"
     environment:
       - DEBUG=True
-      - DB_HOST=db
-      - DB_NAME=alvi_teams
-      - DB_USER=alvi_teams_user
-      - DB_PASSWORD=alvi_teams_pass
+      - DB_HOST=localhost
+      - DB_NAME=msteams
+      - DB_USER=alvi
+      - DB_PASSWORD=alvi123
+      
       - REDIS_HOST=redis
       - SECRET_KEY=dev-secret-key-change-in-production
     depends_on:
@@ -1023,10 +1024,10 @@ services:
       - "8001:8001"
     environment:
       - DEBUG=True
-      - DB_HOST=db
-      - DB_NAME=alvi_teams
-      - DB_USER=alvi_teams_user
-      - DB_PASSWORD=alvi_teams_pass
+      - DB_HOST=localhost
+      - DB_NAME=msteams
+      - DB_USER=alvi
+      - DB_PASSWORD=alvi123
       - REDIS_HOST=redis
       - SECRET_KEY=dev-secret-key-change-in-production
     depends_on:
@@ -1044,10 +1045,10 @@ services:
       - media_files:/app/media
     environment:
       - DEBUG=True
-      - DB_HOST=db
-      - DB_NAME=alvi_teams
-      - DB_USER=alvi_teams_user
-      - DB_PASSWORD=alvi_teams_pass
+      - DB_HOST=localhost
+      - DB_NAME=msteams
+      - DB_USER=alvi
+      - DB_PASSWORD=alvi123
       - REDIS_HOST=redis
       - SECRET_KEY=dev-secret-key-change-in-production
     depends_on:
@@ -1088,10 +1089,10 @@ ALLOWED_HOSTS=localhost,127.0.0.1,api.alviteams.com
 
 # Database
 DB_ENGINE=django.db.backends.mysql
-DB_NAME=alvi_teams
-DB_USER=alvi_teams_user
-DB_PASSWORD=your-db-password
-DB_HOST=db
+DB_NAME=msteams
+DB_USER=alvi
+DB_PASSWORD=alvi123
+DB_HOST=localhost
 DB_PORT=3306
 
 # Redis

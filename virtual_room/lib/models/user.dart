@@ -1,7 +1,6 @@
 class User {
   final String id;
-  final String firstName;
-  final String lastName;
+  final String fullName;
   final String email;
   final String role;
   final String? username;
@@ -10,8 +9,7 @@ class User {
 
   User({
     required this.id,
-    required this.firstName,
-    required this.lastName,
+    required this.fullName,
     required this.email,
     required this.role,
     this.username,
@@ -19,12 +17,9 @@ class User {
     this.organizationId,
   });
 
-  String get fullName => '$firstName $lastName'.trim();
-
   factory User.fromJson(Map<String, dynamic> json) => User(
         id: json['id'].toString(),
-        firstName: json['first_name'] ?? '',
-        lastName: json['last_name'] ?? '',
+        fullName: json['full_name'] ?? '',
         email: json['email'] ?? '',
         role: json['role'] ?? 'STUDENT',
         username: json['username'],

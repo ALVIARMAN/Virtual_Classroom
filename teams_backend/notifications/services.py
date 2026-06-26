@@ -86,3 +86,50 @@ def notify_grade_published(submission):
         Notification.NotificationType.GRADE_PUBLISHED,
         f'/assignments/{submission.assignment_id}/',
     )
+
+
+def notify_submission_received(submission):
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    teachers = Enrollment.objects.filter(
+        classroom=submission.assignment.classroom,
+        role=Enrollment.Role.TEACHER,
+        status=Enrollment.Status.APPROVED,
+    ).values_list('user_id', flat=True)
+    for teacher in User.objects.filter(id__in=teachers):
+        _dispatch_notification(
+            teacher,
+            'Submission Received',
+            f'{submission.student.full_name} submitted {submission.assignment.title}.',
+            Notification.NotificationType.SUBMISSION_RECEIVED,
+            f'/classrooms/{submission.assignment.classroom_id}/assignments/{submission.assignment_id}',
+        )
+
+
+def notify_new_announcement(announcement):
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    members = Enrollment.objects.filter(
+        classroom=announcement.classroom,
+        status=Enrollment.Status.APPROVED,
+    ).exclude(user=announcement.author).values_list('user_id', flat=True)
+    for member in User.objects.filter(id__in=members):
+        _dispatch_notification(
+            member,
+            'New Announcement',
+            f'{announcement.author.full_name} posted in {announcement.classroom.name}.',
+            Notification.NotificationType.NEW_ANNOUNCEMENT,
+            f'/classrooms/{announcement.classroom_id}/',
+        )
+
+
+def notify_new_comment(comment):
+    if comment.announcement.author == comment.author:
+        return
+    _dispatch_notification(
+        comment.announcement.author,
+        'New Comment',
+        f'{comment.author.full_name} commented on your post.',
+        Notification.NotificationType.NEW_COMMENT,
+        f'/classrooms/{comment.announcement.classroom_id}/',
+    )

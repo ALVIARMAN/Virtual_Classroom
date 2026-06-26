@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../config/virtual_class_theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/app_models.dart';
 import '../../services/api_service.dart';
@@ -139,6 +140,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
       appBar: AppBar(
         title: const Text('Calendar'),
         actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: VirtualClassTheme.primaryGradient,
+          ),
+        ),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())

@@ -13,7 +13,6 @@ import '../models/grade_dashboard.dart';
 import '../providers/grades_provider.dart';
 import '../widgets/grade_distribution_chart.dart';
 import '../widgets/grade_trend_chart.dart';
-import 'bulk_grade_screen.dart';
 
 class GradesScreen extends ConsumerWidget {
   const GradesScreen({super.key, required this.classId});
@@ -90,14 +89,39 @@ class _TeacherGrades extends ConsumerWidget {
               children: [
                 _StatCard(
                   label: 'Class Average',
-                  value: data.average != null ? data.average!.toStringAsFixed(1) : '-',
+                  value: '${data.averagePercentage.toStringAsFixed(1)}%',
                 ),
-                _StatCard(label: 'Top Score', value: '${data.high ?? '-'}'),
-                _StatCard(label: 'Lowest Score', value: '${data.low ?? '-'}'),
-                _StatCard(label: 'Needs Grading', value: data.pendingGrading.length.toString()),
+                _StatCard(label: 'Graded Assignments', value: data.perAssignmentStats.length.toString()),
+                _StatCard(label: 'Needs Grading', value: data.pendingCount.toString()),
               ],
             ),
             const SizedBox(height: 20),
+            Text('Per Assignment Stats', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (data.perAssignmentStats.isEmpty)
+              const ClassroomEmptyState(icon: Icons.assignment_outlined, title: 'No assignments graded yet')
+            else
+              for (final stats in data.perAssignmentStats)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: VirtualClassCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(stats.assignmentTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Average: ${stats.averagePercentage}%'),
+                            Text('Max: ${stats.maxPoints}'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            const SizedBox(height: 16),
             VirtualClassCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -109,22 +133,16 @@ class _TeacherGrades extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (data.pendingGrading.isNotEmpty)
+            if (data.pendingCount > 0)
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.fact_check_outlined),
-                  title: const Text('Bulk grading'),
-                  subtitle: Text('${data.pendingGrading.length} submissions waiting'),
+                  title: const Text('Go to Submissions'),
+                  subtitle: Text('${data.pendingCount} submissions waiting'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => BulkGradeScreen(
-                        classId: classId,
-                        pending: data.pendingGrading,
-                      ),
-                    ),
-                  ),
+                  onTap: () {
+                    // Navigate to submissions tab if possible or just use existing logic
+                  },
                 ),
               ),
             const SizedBox(height: 16),

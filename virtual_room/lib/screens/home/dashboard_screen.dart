@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../config/virtual_class_theme.dart';
 import '../../services/api_service.dart';
+import '../../core/network/websocket_service.dart';
 import '../../models/classroom.dart';
 import '../../widgets/virtual_class_card.dart';
 import '../../widgets/virtual_class_button.dart';
@@ -23,6 +25,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _loadClasses();
+    _setupWs();
+  }
+
+  void _setupWs() {
+    WebSocketService.instance.addEventListener('classroom_updated', _onClassroomUpdated);
+  }
+
+  void _onClassroomUpdated(String event, Map<String, dynamic> payload) {
+    if (mounted) {
+      _loadClasses();
+    }
+  }
+
+  @override
+  void dispose() {
+    WebSocketService.instance.removeEventListener('classroom_updated', _onClassroomUpdated);
+    super.dispose();
   }
 
   void _loadClasses() async {
@@ -40,16 +59,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text('Virtual Room'),
         flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-                colors:[Colors.black45,
-                        Colors.blueAccent],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight)
+          decoration: const BoxDecoration(
+            gradient: VirtualClassTheme.primaryGradient,
           ),
         ),
         elevation: 0,
@@ -85,13 +100,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             'Good ${_getGreeting()}!',
                             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Here\'s what\'s happening in your classes',
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -168,20 +184,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 Icon(
                                   Icons.class_outlined,
                                   size: 64,
-                                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                                  color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
                                   'No classes yet',
                                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'Create or join a class to get started',
                                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                                   ),
                                 ),
                               ],

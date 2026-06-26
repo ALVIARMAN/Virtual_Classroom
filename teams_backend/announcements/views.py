@@ -12,6 +12,10 @@ from announcements.serializers import (
 )
 from common.scoping import get_classroom_or_404
 from enrollments.models import Enrollment
+from notifications.services import (
+    notify_new_announcement,
+    notify_new_comment,
+)
 
 
 class ClassroomAnnouncementListCreateView(generics.ListCreateAPIView):
@@ -29,7 +33,9 @@ class ClassroomAnnouncementListCreateView(generics.ListCreateAPIView):
         classroom = get_classroom_or_404(self.request.user, self.kwargs['pk'])
         if not self._can_post(classroom):
             raise PermissionDenied('You must be enrolled in this class to post.')
-        serializer.save(classroom=classroom, author=self.request.user)
+        announcement = serializer.save(classroom=classroom, author=self.request.user)
+        if announcement.is_published:
+            notify_new_announcement(announcement)
 
     def _can_post(self, classroom):
         if classroom.created_by_id == self.request.user.id:
@@ -66,7 +72,9 @@ class AnnouncementCreateView(generics.CreateAPIView):
         classroom = get_classroom_or_404(self.request.user, classroom_id)
         if not self._can_post(classroom):
             raise PermissionDenied('You must be enrolled in this class to post.')
-        serializer.save(classroom=classroom, author=self.request.user)
+        announcement = serializer.save(classroom=classroom, author=self.request.user)
+        if announcement.is_published:
+            notify_new_announcement(announcement)
 
     def _can_post(self, classroom):
         if classroom.created_by_id == self.request.user.id:
@@ -90,7 +98,8 @@ class CommentCreateView(generics.CreateAPIView):
             from rest_framework.exceptions import NotFound
             raise NotFound()
         get_classroom_or_404(self.request.user, announcement.classroom_id)
-        serializer.save(announcement=announcement, author=self.request.user)
+        comment = serializer.save(announcement=announcement, author=self.request.user)
+        notify_new_comment(comment)
 
 
 class ReactionView(APIView):

@@ -49,3 +49,11 @@ class GradeSubmissionSerializer(serializers.Serializer):
         default=Submission.Status.GRADED,
     )
     publish = serializers.BooleanField(default=False)
+
+    def validate_points_awarded(self, value):
+        submission = self.context.get('submission')
+        if submission and value > submission.assignment.max_points:
+            raise serializers.ValidationError(
+                f"Points awarded cannot exceed maximum points ({submission.assignment.max_points})."
+            )
+        return value

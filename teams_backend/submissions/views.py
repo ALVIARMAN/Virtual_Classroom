@@ -8,7 +8,10 @@ from rest_framework.views import APIView
 from assignments.models import Assignment
 from common.permissions import IsTeacher
 from common.scoping import get_classroom_or_404
-from notifications.services import notify_grade_published
+from notifications.services import (
+    notify_grade_published,
+    notify_submission_received,
+)
 from submissions.models import Submission, SubmissionFile
 from submissions.serializers import GradeSubmissionSerializer, SubmissionSerializer
 
@@ -63,7 +66,34 @@ class AssignmentSubmitView(APIView):
                 file_size=f.size,
             )
 
+        notify_submission_received(submission)
+
         return Response(SubmissionSerializer(submission).data, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, pk):
+        assignment = Assignment.objects.select_related('classroom').filter(pk=pk).first()
+        if assignment is None:
+            from rest_framework.exceptions import NotFound
+            raise NotFound()
+        get_classroom_or_404(request.user, assignment.classroom_id)
+
+        submission = Submission.objects.filter(
+            assignment=assignment,
+            student=request.user,
+        ).first()
+
+        if submission is None:
+            from rest_framework.exceptions import NotFound
+            raise NotFound()
+
+        if submission.grade_status == Submission.GradeStatus.PUBLISHED:
+            return Response(
+                {'detail': 'Cannot delete a published grade.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        submission.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AssignmentMySubmissionView(APIView):
@@ -120,7 +150,10 @@ class GradeSubmissionView(APIView):
             raise NotFound()
         get_classroom_or_404(request.user, submission.assignment.classroom_id)
 
-        serializer = GradeSubmissionSerializer(data=request.data)
+        serializer = GradeSubmissionSerializer(
+            data=request.data,
+            context={'submission': submission}
+        )
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 

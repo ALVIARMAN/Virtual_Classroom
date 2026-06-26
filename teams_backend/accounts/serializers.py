@@ -8,14 +8,15 @@ PUBLIC_SIGNUP_ROLES = (User.Role.TEACHER, User.Role.STUDENT)
 
 
 class UserSerializer(serializers.ModelSerializer):
+    full_name = serializers.ReadOnlyField()
+
     class Meta:
         model = User
         fields = (
             'id',
             'email',
             'username',
-            'first_name',
-            'last_name',
+            'full_name',
             'role',
             'avatar_url',
             'organization_id',
@@ -25,23 +26,33 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(write_only=True)
+
     class Meta:
         model = User
-        fields = ('first_name', 'last_name', 'avatar_url', 'username')
+        fields = ('full_name', 'avatar_url', 'username')
+
+    def update(self, instance, validated_data):
+        full_name = validated_data.pop('full_name', None)
+        if full_name:
+            parts = full_name.strip().split(' ', 1)
+            instance.first_name = parts[0]
+            instance.last_name = parts[1] if len(parts) > 1 else ''
+        return super().update(instance, validated_data)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, min_length=8)
     role = serializers.ChoiceField(choices=PUBLIC_SIGNUP_ROLES)
     username = serializers.CharField(required=False, allow_blank=True)
+    full_name = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
         fields = (
             'email',
             'password',
-            'first_name',
-            'last_name',
+            'full_name',
             'role',
             'username',
         )
@@ -61,12 +72,17 @@ class RegisterSerializer(serializers.ModelSerializer):
             username = f'{base_username}{counter}'
             counter += 1
 
+        full_name = validated_data['full_name'].strip()
+        parts = full_name.split(' ', 1)
+        first_name = parts[0]
+        last_name = parts[1] if len(parts) > 1 else ''
+
         user = User.objects.create_user(
             email=email,
             username=username,
             password=validated_data['password'],
-            first_name=validated_data['first_name'],
-            last_name=validated_data['last_name'],
+            first_name=first_name,
+            last_name=last_name,
             role=validated_data['role'],
         )
         return user

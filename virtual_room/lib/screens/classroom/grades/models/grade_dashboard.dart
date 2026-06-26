@@ -82,31 +82,61 @@ class PendingGradeItem {
       );
 }
 
-class GradeDashboard {
-  const GradeDashboard({
+class AssignmentStats {
+  const AssignmentStats({
+    required this.assignmentId,
+    required this.assignmentTitle,
     required this.average,
+    required this.maxPoints,
+    required this.averagePercentage,
     required this.high,
     required this.low,
+  });
+
+  final String assignmentId;
+  final String assignmentTitle;
+  final double? average;
+  final int maxPoints;
+  final double averagePercentage;
+  final int? high;
+  final int? low;
+
+  factory AssignmentStats.fromJson(Map<String, dynamic> json) => AssignmentStats(
+        assignmentId: json['assignment_id'].toString(),
+        assignmentTitle: json['assignment_title'] ?? '',
+        average: json['average'] is num ? (json['average'] as num).toDouble() : null,
+        maxPoints: json['max_points'] is int ? json['max_points'] as int : 100,
+        averagePercentage: json['average_percentage'] is num
+            ? (json['average_percentage'] as num).toDouble()
+            : 0,
+        high: json['high'] is int ? json['high'] as int : null,
+        low: json['low'] is int ? json['low'] as int : null,
+      );
+}
+
+class GradeDashboard {
+  const GradeDashboard({
+    required this.averagePercentage,
     required this.topPerformers,
     required this.lowestPerformers,
     required this.distribution,
     required this.missingSubmissions,
-    required this.pendingGrading,
+    required this.perAssignmentStats,
+    required this.pendingCount,
   });
 
-  final double? average;
-  final int? high;
-  final int? low;
+  final double averagePercentage;
   final List<StudentPerformer> topPerformers;
   final List<StudentPerformer> lowestPerformers;
   final List<GradeDistributionBucket> distribution;
   final List<MissingSubmission> missingSubmissions;
-  final List<PendingGradeItem> pendingGrading;
+  final List<AssignmentStats> perAssignmentStats;
+  final int pendingCount;
 
   factory GradeDashboard.fromJson(Map<String, dynamic> json) => GradeDashboard(
-        average: json['average'] is num ? (json['average'] as num).toDouble() : null,
-        high: json['high'] is int ? json['high'] as int : null,
-        low: json['low'] is int ? json['low'] as int : null,
+        averagePercentage: json['average_percentage'] is num
+            ? (json['average_percentage'] as num).toDouble()
+            : 0,
         topPerformers: (json['top_performers'] as List? ?? [])
             .map((e) => StudentPerformer.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
@@ -119,8 +149,9 @@ class GradeDashboard {
         missingSubmissions: (json['missing_submissions'] as List? ?? [])
             .map((e) => MissingSubmission.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
-        pendingGrading: (json['pending_grading'] as List? ?? [])
-            .map((e) => PendingGradeItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        perAssignmentStats: (json['per_assignment_stats'] as List? ?? [])
+            .map((e) => AssignmentStats.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
+        pendingCount: json['pending_count'] is int ? json['pending_count'] as int : 0,
       );
 }

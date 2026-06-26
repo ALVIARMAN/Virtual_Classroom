@@ -13,6 +13,12 @@ class VirtualClassTheme {
   static const Color virtualClassDarkGray = Color(0xFF323130);
   static const Color virtualClassBlack = Color(0xFF201F1E);
 
+  static const LinearGradient primaryGradient = LinearGradient(
+    colors: [Colors.black45, virtualClassBlue],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
@@ -22,8 +28,8 @@ class VirtualClassTheme {
         primary: virtualClassBlue,
         secondary: virtualClassPurple,
         surface: Colors.white,
-        background: virtualClassLightGray,
         error: virtualClassRed,
+        outline: virtualClassGray,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: virtualClassBlue,
@@ -105,9 +111,9 @@ class VirtualClassTheme {
         brightness: Brightness.dark,
         primary: virtualClassBlue,
         secondary: virtualClassPurple,
-        surface: virtualClassDarkGray,
-        background: virtualClassBlack,
+        surface: const Color(0xFF1E1E1E),
         error: virtualClassRed,
+        outline: virtualClassGray,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: virtualClassDarkGray,

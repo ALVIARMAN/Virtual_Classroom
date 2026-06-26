@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/virtual_class_theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/websocket_service.dart';
 import '../../models/app_models.dart';
@@ -67,8 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _editProfile() async {
     final current = user;
     if (current == null) return;
-    final firstCtrl = TextEditingController(text: current.firstName);
-    final lastCtrl = TextEditingController(text: current.lastName);
+    final fullNameCtrl = TextEditingController(text: current.fullName);
     final usernameCtrl = TextEditingController(text: current.username ?? '');
     final avatarCtrl = TextEditingController(text: current.avatarUrl ?? '');
     final saved = await showDialog<bool>(
@@ -79,8 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: firstCtrl, decoration: const InputDecoration(labelText: 'First name')),
-              TextField(controller: lastCtrl, decoration: const InputDecoration(labelText: 'Last name')),
+              TextField(controller: fullNameCtrl, decoration: const InputDecoration(labelText: 'Full name')),
               TextField(controller: usernameCtrl, decoration: const InputDecoration(labelText: 'Username')),
               TextField(controller: avatarCtrl, decoration: const InputDecoration(labelText: 'Avatar URL')),
             ],
@@ -95,8 +94,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (saved != true) return;
     try {
       await api.updateMe(
-        firstName: firstCtrl.text,
-        lastName: lastCtrl.text,
+        fullName: fullNameCtrl.text,
         username: usernameCtrl.text,
         avatarUrl: avatarCtrl.text,
       );
@@ -145,6 +143,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
         ],
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: VirtualClassTheme.primaryGradient,
+          ),
+        ),
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
@@ -168,9 +171,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 12),
                         Text(
                           current?.fullName.isNotEmpty == true ? current!.fullName : current?.email ?? '',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
                         ),
-                        Text('${current?.role ?? ''} • ${current?.email ?? ''}'),
+                        Text(
+                          '${current?.role ?? ''} • ${current?.email ?? ''}',
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
                       ],
                     ),
                   ),

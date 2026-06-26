@@ -19,9 +19,6 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  static const _sentBubbleColor = Color(0xFFC6DDF8);
-  static const _chatHeaderColor = Color(0xFF3561CD);
-
   final api = ApiService();
   final messageCtrl = TextEditingController();
   final scrollCtrl = ScrollController();
@@ -295,38 +292,50 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.of(context).size.width >= 760;
-    return Scaffold(
-      backgroundColor: const Color(0xFFECE5DD),
-      body: loadingConversations
-          ? const Center(child: CircularProgressIndicator())
-          : isWide
-              ? Row(
-                  children: [
-                    _conversationPane(),
-                    const VerticalDivider(width: 1),
-                    Expanded(child: _threadPane()),
-                  ],
-                )
-              : selected == null
-                  ? _conversationPane(showAppBar: true)
-                  : _threadPane(showBack: true),
+    return PopScope(
+      canPop: selected == null || isWide,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (selected != null) {
+          setState(() => selected = null);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        body: loadingConversations
+            ? const Center(child: CircularProgressIndicator())
+            : isWide
+                ? Row(
+                    children: [
+                      _conversationPane(),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: _threadPane()),
+                    ],
+                  )
+                : selected == null
+                    ? _conversationPane(showAppBar: true)
+                    : _threadPane(showBack: true),
+      ),
     );
   }
 
   Widget _conversationPane({bool showAppBar = false}) {
     final filtered = _filteredConversations;
+    final theme = Theme.of(context);
+
     return ColoredBox(
-      color: Colors.white,
+      color: theme.colorScheme.surface,
       child: SizedBox(
         width: showAppBar ? double.infinity : 360,
         child: Column(
           children: [
             if (showAppBar)
               AppBar(
-                backgroundColor: _chatHeaderColor,
+                backgroundColor: theme.colorScheme.primary,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 title: const Text('Chats'),
+                automaticallyImplyLeading: false,
                 actions: [
                   IconButton(onPressed: _openNewChat, icon: const Icon(Icons.edit_outlined)),
                   IconButton(onPressed: _loadConversations, icon: const Icon(Icons.refresh)),
@@ -334,7 +343,7 @@ class _ChatScreenState extends State<ChatScreen> {
               )
             else
               Container(
-                color: _chatHeaderColor,
+                color: theme.colorScheme.primary,
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
                 child: Row(
                   children: [
@@ -379,13 +388,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     )
                   : ListView.separated(
                       itemCount: filtered.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+                      separatorBuilder: (_, __) => Divider(height: 1, indent: 72, color: theme.colorScheme.outline.withValues(alpha: 0.1)),
                       itemBuilder: (context, index) {
                         final conversation = filtered[index];
                         final active = conversation.id == selected?.id;
                         return ListTile(
                           selected: active,
-                          selectedTileColor: const Color(0xFFF0F2F5),
+                          selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.05),
                           leading: ChatAvatar(
                             name: conversation.title,
                             imageUrl: conversation.avatarUrl,
@@ -396,6 +405,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
+                              color: theme.colorScheme.onSurface,
                               fontWeight: conversation.unreadCount > 0
                                   ? FontWeight.w700
                                   : FontWeight.w500,
@@ -405,6 +415,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             _lastMessagePreview(conversation),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                           ),
                           trailing: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -415,15 +426,15 @@ class _ChatScreenState extends State<ChatScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: conversation.unreadCount > 0
-                                      ? const Color(0xFF25D366)
-                                      : Colors.grey,
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                               if (conversation.unreadCount > 0) ...[
                                 const SizedBox(height: 4),
                                 CircleAvatar(
                                   radius: 10,
-                                  backgroundColor: const Color(0xFF25D366),
+                                  backgroundColor: theme.colorScheme.primary,
                                   child: Text(
                                     conversation.unreadCount > 9
                                         ? '9+'
@@ -451,25 +462,28 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _threadPane({bool showBack = false}) {
     final conversation = selected;
+    final theme = Theme.of(context);
+
     if (conversation == null) {
       return ColoredBox(
-        color: const Color(0xFFECE5DD),
+        color: theme.colorScheme.surface,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.forum_outlined, size: 72, color: Colors.grey.shade400),
+              Icon(Icons.forum_outlined, size: 72, color: theme.colorScheme.outline.withValues(alpha: 0.3)),
               const SizedBox(height: 16),
               Text(
                 'Virtual Room Chat',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurface,
                     ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Select a conversation to start messaging',
-                style: TextStyle(color: Colors.grey.shade600),
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -480,7 +494,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return Column(
       children: [
         Material(
-          color: _chatHeaderColor,
+          color: theme.colorScheme.primary,
           child: SafeArea(
             bottom: false,
             child: ListTile(
@@ -515,7 +529,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
         Expanded(
           child: Container(
-            color: const Color(0xFFECE5DD),
+            color: theme.colorScheme.surface,
             child: loadingMessages
                 ? const Center(child: CircularProgressIndicator())
                 : messages.isEmpty
@@ -523,7 +537,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         child: Text(
                           'No messages yet.\nSay hello!',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey.shade600),
+                          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       )
                     : ListView.builder(
@@ -543,7 +557,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.9),
+                                      color: theme.colorScheme.surface.withValues(alpha: 0.9),
                                       borderRadius: BorderRadius.circular(8),
                                       boxShadow: [
                                         BoxShadow(
@@ -556,7 +570,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       _formatDateHeader(message.createdAt!),
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700,
+                                        color: theme.colorScheme.onSurfaceVariant,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -566,8 +580,6 @@ class _ChatScreenState extends State<ChatScreen> {
                                 alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    // On desktop/wide screens, max bubble width is capped at 550px.
-                                    // On mobile, it takes up to 75% of the screen width.
                                     maxWidth: isWideScreen
                                         ? 550
                                         : MediaQuery.of(context).size.width * 0.75,
@@ -576,7 +588,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     message: message,
                                     isMe: isMe,
                                     showSenderName: !isMe && conversation.type == 'GROUP',
-                                    sentColor: _sentBubbleColor,
+                                    sentColor: theme.colorScheme.primaryContainer,
                                   ),
                                 ),
                               ),
@@ -587,9 +599,9 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ),
         if (uploading)
-          const LinearProgressIndicator(minHeight: 2, color: Color(0xFF25D366)),
+          LinearProgressIndicator(minHeight: 2, color: theme.colorScheme.primary),
         Material(
-          color: const Color(0xFFFFFFFF),
+          color: theme.colorScheme.surface,
           child: SafeArea(
             top: false,
             child: Padding(
@@ -599,7 +611,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   IconButton(
                     onPressed: uploading || sending ? null : _pickAttachment,
                     icon: const Icon(Icons.attach_file),
-                    color: const Color(0xFF075E54),
+                    color: theme.colorScheme.primary,
                     tooltip: 'Attach file',
                   ),
                   Expanded(
@@ -614,7 +626,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: InputDecoration(
                         hintText: 'Type a message',
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: theme.colorScheme.surface,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
@@ -625,7 +637,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(width: 6),
                   CircleAvatar(
-                    backgroundColor: const Color(0xFF3561CD),
+                    backgroundColor: theme.colorScheme.primary,
                     child: IconButton(
                       onPressed: sending || uploading ? null : () => _send(),
                       icon: sending

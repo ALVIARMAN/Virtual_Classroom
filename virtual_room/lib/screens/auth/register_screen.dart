@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/virtual_class_theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/websocket_service.dart';
 import '../../services/api_service.dart';
@@ -15,8 +16,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final firstNameCtrl = TextEditingController();
-  final lastNameCtrl = TextEditingController();
+  final fullNameCtrl = TextEditingController();
   final emailCtrl = TextEditingController();
   final passwordCtrl = TextEditingController();
   final api = ApiService();
@@ -27,8 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => isLoading = true);
     try {
       final res = await api.register(
-        firstName: firstNameCtrl.text,
-        lastName: lastNameCtrl.text,
+        fullName: fullNameCtrl.text,
         email: emailCtrl.text,
         password: passwordCtrl.text,
         role: _role,
@@ -69,11 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         title: const Text('Create Account'),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Colors.purpleAccent, Colors.blueAccent],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: VirtualClassTheme.primaryGradient,
           ),
         ),
         elevation: 0,
@@ -96,19 +91,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 24),
                     TextField(
-                      controller: firstNameCtrl,
+                      controller: fullNameCtrl,
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(
-                        labelText: 'First name',
-                        prefixIcon: Icon(Icons.person_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: lastNameCtrl,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Last name',
+                        labelText: 'Full name',
                         prefixIcon: Icon(Icons.person_outlined),
                       ),
                     ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../config/virtual_class_theme.dart';
 import '../../services/api_service.dart';
+import '../../core/network/websocket_service.dart';
 import '../../models/classroom.dart';
 import '../../widgets/virtual_class_card.dart';
 import '../../widgets/virtual_class_button.dart';
@@ -23,6 +25,19 @@ class _ClassesScreenState extends State<ClassesScreen> {
   void initState() {
     super.initState();
     _loadClasses();
+    WebSocketService.instance.addEventListener('classroom_updated', _onClassroomUpdated);
+  }
+
+  @override
+  void dispose() {
+    WebSocketService.instance.removeEventListener('classroom_updated', _onClassroomUpdated);
+    super.dispose();
+  }
+
+  void _onClassroomUpdated(String event, Map<String, dynamic> payload) {
+    if (mounted) {
+      _loadClasses();
+    }
   }
 
   void _loadClasses() async {
@@ -40,16 +55,12 @@ class _ClassesScreenState extends State<ClassesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text('Classes'),
         flexibleSpace: Container(
-          decoration: BoxDecoration(
-              gradient: LinearGradient(
-                  colors:[Colors.purpleAccent,
-                    Colors.blueAccent],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight)
+          decoration: const BoxDecoration(
+            gradient: VirtualClassTheme.primaryGradient,
           ),
         ),
         elevation: 0,

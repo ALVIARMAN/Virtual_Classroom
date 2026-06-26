@@ -172,7 +172,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                             SizedBox(
                               width: 56,
                               child: Text(
-                                user.firstName,
+                                user.fullName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,

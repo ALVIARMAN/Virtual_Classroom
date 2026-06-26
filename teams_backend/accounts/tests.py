@@ -16,8 +16,7 @@ def teacher_data():
     return {
         'email': 'teacher@test.com',
         'password': 'Str0ng!PassWord123',
-        'first_name': 'Test',
-        'last_name': 'Teacher',
+        'full_name': 'Test Teacher',
         'role': 'TEACHER',
     }
 

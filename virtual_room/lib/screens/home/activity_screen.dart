@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../config/activity_styles.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/websocket_service.dart';
 import '../../models/app_models.dart';
 import '../../services/api_service.dart';
+import '../../widgets/virtual_class_card.dart';
 import '../classroom/class_detail_screen.dart';
 
 class ActivityScreen extends StatefulWidget {
@@ -114,27 +116,45 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       itemCount: notifications.length,
                       itemBuilder: (context, index) {
                         final notification = notifications[index];
-                        return Card(
-                          child: ListTile(
-                            leading: Icon(
-                              notification.isRead
-                                  ? Icons.notifications_none
-                                  : Icons.notifications_active,
-                              color: notification.isRead
-                                  ? null
-                                  : Theme.of(context).colorScheme.primary,
-                            ),
-                            title: Text(notification.title),
-                            subtitle: Text(
-                              [
-                                notification.body,
-                                if (notification.createdAt != null)
-                                  DateFormat('MMM d, h:mm a')
-                                      .format(notification.createdAt!.toLocal()),
-                              ].join('\n'),
-                            ),
-                            isThreeLine: true,
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8.0),
+                          child: VirtualClassCard(
+                            padding: EdgeInsets.zero,
                             onTap: () => _open(notification),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: ActivityStyles.getTypeColor(notification.type, context).withAlpha(25),
+                                child: Icon(
+                                  ActivityStyles.getTypeIcon(notification.type),
+                                  color: ActivityStyles.getTypeColor(notification.type, context),
+                                  size: 20,
+                                ),
+                              ),
+                              title: Text(
+                                notification.title,
+                                style: ActivityStyles.getTitleStyle(context, isRead: notification.isRead),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    notification.body,
+                                    style: ActivityStyles.getBodyStyle(context),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (notification.createdAt != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      DateFormat('MMM d, h:mm a').format(notification.createdAt!.toLocal()),
+                                      style: ActivityStyles.getDateStyle(context),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              isThreeLine: true,
+                            ),
                           ),
                         );
                       },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:curved_navigation_bar/curved_navigation_bar.dart';
+import '../../config/virtual_class_theme.dart';
 import 'dashboard_screen.dart';
 import 'classes_screen.dart';
 import 'activity_screen.dart';
@@ -48,61 +49,68 @@ class _MainScreenState extends State<MainScreen> {
 
     final showSidebar = isWide && !_isSidebarCollapsed;
 
-    return Scaffold(
-      extendBody: true,
-      body: Stack(
-        children: [
-          Row(
-            children: [
-              if (showSidebar)
-                _VirtualSidebar(
-                  theme: theme,
-                  currentIndex: _currentIndex,
-                  onItemSelected: _updateIndex,
-                  navItems: _navItems,
-                  onLogout: () => _logout(context),
-                  onCollapse: () {
-                    setState(() => _isSidebarCollapsed = true);
-                  },
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        setState(() => _currentIndex = 0);
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: Stack(
+          children: [
+            Row(
+              children: [
+                if (showSidebar)
+                  _VirtualSidebar(
+                    theme: theme,
+                    currentIndex: _currentIndex,
+                    onItemSelected: _updateIndex,
+                    navItems: _navItems,
+                    onLogout: () => _logout(context),
+                    onCollapse: () {
+                      setState(() => _isSidebarCollapsed = true);
+                    },
+                  ),
+                Expanded(
+                  child: IndexedStack(
+                    index: _currentIndex,
+                    children: _screens,
+                  ),
                 ),
-              Expanded(
-                child: IndexedStack(
-                  index: _currentIndex,
-                  children: _screens,
-                ),
-              ),
-            ],
-          ),
-          if (isWide && _isSidebarCollapsed)
-            Positioned(
-              left: 12,
-              top: 24,
-              child: _SidebarToggleButton(
-                icon: Icons.arrow_forward_ios,
-                onTap: () => setState(() => _isSidebarCollapsed = false),
-                theme: theme,
-              ),
-            ),
-        ],
-      ),
-      bottomNavigationBar: isWide
-          ? null
-          : CurvedNavigationBar(
-              index: _currentIndex,
-              height: 60,
-              backgroundColor: Colors.transparent,
-              color: theme.colorScheme.primary,
-              buttonBackgroundColor: Colors.lightBlue,
-              animationDuration: const Duration(milliseconds: 300),
-              items: const [
-                Icon(Icons.home, size: 30, color: Colors.white),
-                Icon(Icons.class_, size: 30, color: Colors.white),
-                Icon(Icons.notifications, size: 30, color: Colors.white),
-                Icon(Icons.message, size: 30, color: Colors.white),
-                Icon(Icons.person, size: 30, color: Colors.white),
               ],
-              onTap: _updateIndex,
             ),
+            if (isWide && _isSidebarCollapsed)
+              Positioned(
+                left: 12,
+                top: 24,
+                child: _SidebarToggleButton(
+                  icon: Icons.arrow_forward_ios,
+                  onTap: () => setState(() => _isSidebarCollapsed = false),
+                  theme: theme,
+                ),
+              ),
+          ],
+        ),
+        bottomNavigationBar: isWide
+            ? null
+            : CurvedNavigationBar(
+                index: _currentIndex,
+                height: 60,
+                backgroundColor: Colors.transparent,
+                color: theme.colorScheme.surface,
+                buttonBackgroundColor: theme.colorScheme.primary,
+                animationDuration: const Duration(milliseconds: 300),
+                items: [
+                  Icon(Icons.home, size: 30, color: _currentIndex == 0 ? Colors.white : theme.colorScheme.onSurfaceVariant),
+                  Icon(Icons.class_, size: 30, color: _currentIndex == 1 ? Colors.white : theme.colorScheme.onSurfaceVariant),
+                  Icon(Icons.notifications, size: 30, color: _currentIndex == 2 ? Colors.white : theme.colorScheme.onSurfaceVariant),
+                  Icon(Icons.message, size: 30, color: _currentIndex == 3 ? Colors.white : theme.colorScheme.onSurfaceVariant),
+                  Icon(Icons.person, size: 30, color: _currentIndex == 4 ? Colors.white : theme.colorScheme.onSurfaceVariant),
+                ],
+                onTap: _updateIndex,
+              ),
+      ),
     );
   }
 
@@ -140,11 +148,7 @@ class _VirtualSidebar extends StatelessWidget {
     return Container(
       width: 280,
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.black45, Colors.blueAccent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: VirtualClassTheme.primaryGradient,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

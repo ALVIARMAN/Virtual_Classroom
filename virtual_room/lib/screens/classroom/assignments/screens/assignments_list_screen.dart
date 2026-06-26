@@ -97,12 +97,16 @@ class _TeacherAssignmentsBodyState extends ConsumerState<_TeacherAssignmentsBody
   @override
   Widget build(BuildContext context) {
     final assignments = ref.watch(assignmentsProvider(widget.classId));
+    final theme = Theme.of(context);
 
     return Scaffold(
       body: Column(
         children: [
           TabBar(
             controller: _filterController,
+            labelColor: theme.colorScheme.primary,
+            unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+            indicatorColor: theme.colorScheme.primary,
             tabs: _filterLabels.map((l) => Tab(text: l)).toList(),
           ),
           Expanded(
@@ -217,11 +221,15 @@ class _StudentAssignmentsBodyState extends ConsumerState<_StudentAssignmentsBody
   @override
   Widget build(BuildContext context) {
     final items = ref.watch(studentAssignmentsProvider(widget.classId));
+    final theme = Theme.of(context);
 
     return Column(
       children: [
         TabBar(
           controller: _bucketController,
+          labelColor: theme.colorScheme.primary,
+          unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+          indicatorColor: theme.colorScheme.primary,
           tabs: const [
             Tab(text: 'Pending'),
             Tab(text: 'Submitted'),

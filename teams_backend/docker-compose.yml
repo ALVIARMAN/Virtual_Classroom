@@ -1,14 +1,12 @@
-version: '3.8'
-
 services:
   db:
     image: mysql:8.0
     container_name: alvi_teams_db
     environment:
       MYSQL_DATABASE: msteams
-      MYSQL_ROOT_PASSWORD: 
-      MYSQL_USER: root
-      MYSQL_PASSWORD: 
+      MYSQL_ROOT_PASSWORD: alvi123
+      MYSQL_USER: alvi
+      MYSQL_PASSWORD: alvi123
     ports:
       - "3306:3306"
     volumes:
@@ -23,9 +21,12 @@ services:
     container_name: alvi_teams_redis
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
 
   backend:
     build: .
+    image: virtual_classroom_backend:latest
     container_name: alvi_teams_backend
     command: >
       sh -c "python manage.py migrate &&
@@ -36,13 +37,13 @@ services:
     ports:
       - "8000:8000"
     env_file:
-      - .env.example
+      - .env
     environment:
       DEBUG: "True"
       DB_HOST: db
-      DB_NAME: alvi_teams
-      DB_USER: alvi_teams_user
-      DB_PASSWORD: alvi_teams_pass
+      DB_NAME: msteams
+      DB_USER: alvi
+      DB_PASSWORD: alvi123
       REDIS_HOST: redis
       SECRET_KEY: dev-secret-key-change-in-production
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -55,6 +56,7 @@ services:
 
   daphne:
     build: .
+    image: virtual_classroom_backend:latest
     container_name: alvi_teams_daphne
     command: daphne -b 0.0.0.0 -p 8001 core_project.asgi:application
     volumes:
@@ -63,13 +65,13 @@ services:
     ports:
       - "8001:8001"
     env_file:
-      - .env.example
+      - .env
     environment:
       DEBUG: "True"
       DB_HOST: db
-      DB_NAME: alvi_teams
-      DB_USER: alvi_teams_user
-      DB_PASSWORD: alvi_teams_pass
+      DB_NAME: msteams
+      DB_USER: alvi
+      DB_PASSWORD: alvi123
       REDIS_HOST: redis
       SECRET_KEY: dev-secret-key-change-in-production
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -82,19 +84,20 @@ services:
 
   celery:
     build: .
+    image: virtual_classroom_backend:latest
     container_name: alvi_teams_celery
     command: celery -A core_project worker --loglevel=info
     volumes:
       - .:/app
       - media_files:/app/media
     env_file:
-      - .env.example
+      - .env
     environment:
       DEBUG: "True"
       DB_HOST: db
-      DB_NAME: alvi_teams
-      DB_USER: alvi_teams_user
-      DB_PASSWORD: alvi_teams_pass
+      DB_NAME: msteams
+      DB_USER: alvi
+      DB_PASSWORD: alvi123
       REDIS_HOST: redis
       SECRET_KEY: dev-secret-key-change-in-production
       CELERY_BROKER_URL: redis://redis:6379/0
@@ -105,6 +108,18 @@ services:
       redis:
         condition: service_started
 
+  frontend:
+    build:
+      context: ../virtual_room
+      dockerfile: Dockerfile
+    image: virtual_classroom_frontend:latest
+    container_name: alvi_teams_frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
 volumes:
   mysql_data:
   media_files:
+  redis_data:

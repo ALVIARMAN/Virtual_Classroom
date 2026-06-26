@@ -21,8 +21,7 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> register({
-    required String firstName,
-    required String lastName,
+    required String fullName,
     required String email,
     required String password,
     String role = 'STUDENT',
@@ -30,8 +29,7 @@ class ApiService {
     _validatePassword(password);
     try {
       final res = await _dio.post('/auth/register/', data: {
-        'first_name': firstName.trim(),
-        'last_name': lastName.trim().isEmpty ? firstName.trim() : lastName.trim(),
+        'full_name': fullName.trim(),
         'email': email.trim().toLowerCase(),
         'password': password,
         'role': role,
@@ -63,15 +61,13 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> updateMe({
-    required String firstName,
-    required String lastName,
+    required String fullName,
     String? username,
     String? avatarUrl,
   }) async {
     try {
       final res = await _dio.patch('/users/me/', data: {
-        'first_name': firstName.trim(),
-        'last_name': lastName.trim(),
+        'full_name': fullName.trim(),
         if (username != null) 'username': username.trim(),
         if (avatarUrl != null) 'avatar_url': avatarUrl.trim(),
       });
@@ -369,6 +365,14 @@ class ApiService {
       }
       final res = await _dio.post('/assignments/$assignmentId/submit/', data: formData);
       return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteSubmission(String assignmentId) async {
+    try {
+      await _dio.delete('/assignments/$assignmentId/submit/');
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
