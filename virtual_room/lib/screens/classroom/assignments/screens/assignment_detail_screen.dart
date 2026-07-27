@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../widgets/header_gradient.dart';
 import '../../../../models/app_models.dart';
 import '../../../../widgets/virtual_class_card.dart';
 import '../../shared/utils/classroom_date_format.dart';
@@ -37,6 +38,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
   bool _loading = true;
   Assignment? _assignment;
   Submission? _submission;
+  List<PlatformFile> _selectedFiles = [];
 
   @override
   void initState() {
@@ -67,17 +69,27 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _pickFiles() async {
     final result = await FilePicker.platform.pickFiles(allowMultiple: true, withData: true);
     if (result == null || result.files.isEmpty) return;
+    setState(() {
+      _selectedFiles.addAll(result.files);
+    });
+  }
+
+  Future<void> _submit() async {
+    if (_selectedFiles.isEmpty) return;
     setState(() => _submitting = true);
     try {
       await ref.read(assignmentsRepositoryProvider).submitAssignment(
             assignmentId: widget.assignment.id,
-            files: result.files,
+            files: _selectedFiles,
           );
       await _load();
       ref.invalidate(studentAssignmentsProvider(widget.classId));
+      setState(() {
+        _selectedFiles = [];
+      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Submission uploaded')),
@@ -94,7 +106,10 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.assignment.title)),
+        appBar: AppBar(
+        title: Text(widget.assignment.title),
+        flexibleSpace: const HeaderGradient(),
+      ),
         body: const ClassroomLoadingSkeleton(itemCount: 2),
       );
     }
@@ -105,6 +120,7 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(assignment.title),
+        flexibleSpace: const HeaderGradient(),
         actions: [
           if (widget.isTeacher)
             IconButton(
@@ -221,19 +237,53 @@ class _AssignmentDetailScreenState extends ConsumerState<AssignmentDetailScreen>
                 ),
               ),
             ],
-            if (!widget.isTeacher) ...[
+            if (!widget.isTeacher && submission == null) ...[
               const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.upload_file),
-                label: Text(submission == null ? 'Submit Work' : 'Replace Submission'),
-              ),
+              if (_selectedFiles.isNotEmpty) ...[
+                Text('Selected Files:', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Card(
+                  child: Column(
+                    children: _selectedFiles
+                        .map((f) => ListTile(
+                              leading: const Icon(Icons.description_outlined),
+                              title: Text(f.name),
+                              subtitle: Text('${f.size} bytes'),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  setState(() {
+                                    _selectedFiles.remove(f);
+                                  });
+                                },
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _submitting ? null : _submit,
+                  icon: _submitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.check),
+                  label: const Text('Confirm Submit'),
+                ),
+                TextButton(
+                  onPressed: _submitting ? null : _pickFiles,
+                  child: const Text('Add more files'),
+                ),
+              ] else ...[
+                FilledButton.icon(
+                  onPressed: _pickFiles,
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text('Attach Files'),
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
                 'Supported: PDF, DOCX, PPTX, images, ZIP',

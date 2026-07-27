@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/user.dart';
+import '../../widgets/header_gradient.dart';
 import '../../services/api_service.dart';
 import '../../widgets/virtual_class_card.dart';
 
@@ -191,6 +192,7 @@ class _OrganizationAdminScreenState extends State<OrganizationAdminScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Organization Admin'),
+        flexibleSpace: const HeaderGradient(),
         actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
       ),
       body: loading

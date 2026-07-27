@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/app_models.dart';
+import '../../../../widgets/header_gradient.dart';
 import '../../shared/widgets/classroom_empty_state.dart';
 import '../../shared/widgets/classroom_error_view.dart';
 import '../../shared/widgets/classroom_loading_skeleton.dart';
@@ -19,7 +20,10 @@ class TeacherSubmissionListScreen extends ConsumerWidget {
     final submissions = ref.watch(submissionsProvider(assignment.id));
 
     return Scaffold(
-      appBar: AppBar(title: Text(assignment.title)),
+      appBar: AppBar(
+        title: Text(assignment.title),
+        flexibleSpace: const HeaderGradient(),
+      ),
       body: submissions.when(
         loading: () => const ClassroomLoadingSkeleton(),
         error: (e, _) => ClassroomErrorView(

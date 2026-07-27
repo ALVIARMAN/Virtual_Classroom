@@ -55,6 +55,8 @@ INSTALLED_APPS = [
     'chat',
     'notifications',
     'calendar_app',
+    'meetings',
+    'attendance',
 ]
 
 MIDDLEWARE = [
@@ -244,3 +246,7 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'root': {'handlers': ['console'], 'level': 'INFO'},
 }
+
+# Firebase Configuration
+FIREBASE_CREDENTIALS_PATH = os.path.join(BASE_DIR, 'core_project', 'firebase-credentials.json')
+FIREBASE_APP_NAME = 'virtual-classroom'

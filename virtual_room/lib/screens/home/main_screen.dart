@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:curved_navigation_bar/curved_navigation_bar.dart';
-import '../../config/virtual_class_theme.dart';
+import '../../core/style/virtual_class_theme.dart';
+import '../../models/user.dart';
+import '../../widgets/header_gradient.dart';
+import '../../widgets/virtual_class_avatar.dart';
 import 'dashboard_screen.dart';
-import 'classes_screen.dart';
+import '../classroom/classes_screen.dart';
 import 'activity_screen.dart';
 import 'profile_screen.dart';
-import 'chat_screen.dart';
+import '../../features/chat/screens/chat_screen.dart';
+import '../meeting/incoming_call_screen.dart';
+import '../../core/navigation/navigation_service.dart';
 import '../../core/network/websocket_service.dart';
 import '../../services/api_service.dart';
 import '../auth/login_screen.dart';
@@ -20,6 +25,51 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
   bool _isSidebarCollapsed = false;
+  User? _currentUser;
+  final api = ApiService();
+  bool _isShowingIncomingCall = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+    WebSocketService.instance.addEventListener('call_invite', _onCallInvite);
+  }
+
+  @override
+  void dispose() {
+    WebSocketService.instance.removeEventListener('call_invite', _onCallInvite);
+    super.dispose();
+  }
+
+  void _onCallInvite(String event, Map<String, dynamic> payload) {
+    if (!mounted) return;
+    
+    final callerId = payload['caller_id']?.toString();
+    if (callerId != null && _currentUser != null && callerId == _currentUser!.id) {
+      debugPrint("Ignoring call invite from self.");
+      return;
+    }
+
+    if (_isShowingIncomingCall) {
+      debugPrint("Already showing an incoming call screen, ignoring redundant invite.");
+      return;
+    }
+
+    setState(() => _isShowingIncomingCall = true);
+    NavigationService.instance.navigateTo(IncomingCallScreen(payload: payload)).then((_) {
+      if (mounted) setState(() => _isShowingIncomingCall = false);
+    });
+  }
+
+  Future<void> _loadUser() async {
+    try {
+      final data = await api.getMe();
+      if (mounted) {
+        setState(() => _currentUser = User.fromJson(data));
+      }
+    } catch (_) {}
+  }
 
   final List<Widget> _screens = const [
     DashboardScreen(),
@@ -65,6 +115,7 @@ class _MainScreenState extends State<MainScreen> {
                   _VirtualSidebar(
                     theme: theme,
                     currentIndex: _currentIndex,
+                    currentUser: _currentUser,
                     onItemSelected: _updateIndex,
                     navItems: _navItems,
                     onLogout: () => _logout(context),
@@ -94,22 +145,57 @@ class _MainScreenState extends State<MainScreen> {
         ),
         bottomNavigationBar: isWide
             ? null
-            : CurvedNavigationBar(
-                index: _currentIndex,
-                height: 60,
-                backgroundColor: Colors.transparent,
-                color: theme.colorScheme.surface,
-                buttonBackgroundColor: theme.colorScheme.primary,
-                animationDuration: const Duration(milliseconds: 300),
-                items: [
-                  Icon(Icons.home, size: 30, color: _currentIndex == 0 ? Colors.white : theme.colorScheme.onSurfaceVariant),
-                  Icon(Icons.class_, size: 30, color: _currentIndex == 1 ? Colors.white : theme.colorScheme.onSurfaceVariant),
-                  Icon(Icons.notifications, size: 30, color: _currentIndex == 2 ? Colors.white : theme.colorScheme.onSurfaceVariant),
-                  Icon(Icons.message, size: 30, color: _currentIndex == 3 ? Colors.white : theme.colorScheme.onSurfaceVariant),
-                  Icon(Icons.person, size: 30, color: _currentIndex == 4 ? Colors.white : theme.colorScheme.onSurfaceVariant),
-                ],
-                onTap: _updateIndex,
-              ),
+            :CurvedNavigationBar(
+          index: _currentIndex,
+          height: 60,
+          backgroundColor: Colors.transparent,
+
+          // Material 3 surface color
+          color: Colors.indigo,
+
+          // Material 3 primary color
+          buttonBackgroundColor: Colors.lightBlue,
+
+          animationDuration: const Duration(milliseconds: 300),
+          items: [
+            Icon(
+              Icons.home,
+              size: 30,
+              color: _currentIndex == 0
+                  ? Colors.white
+                  : Colors.lightBlueAccent,
+            ),
+            Icon(
+              Icons.class_,
+              size: 30,
+              color: _currentIndex == 1
+                  ? Colors.white
+                  : Colors.lightBlueAccent,
+            ),
+            Icon(
+              Icons.notifications,
+              size: 30,
+              color: _currentIndex == 2
+                  ? Colors.white
+                  : Colors.lightBlueAccent,
+            ),
+            Icon(
+              Icons.message,
+              size: 30,
+              color: _currentIndex == 3
+                  ? Colors.white
+                  : Colors.lightBlueAccent,
+            ),
+            Icon(
+              Icons.person,
+              size: 30,
+              color: _currentIndex == 4
+                  ? Colors.white
+                  : Colors.lightBlueAccent,
+            ),
+          ],
+          onTap: _updateIndex,
+        )
       ),
     );
   }
@@ -130,6 +216,7 @@ class _VirtualSidebar extends StatelessWidget {
   const _VirtualSidebar({
     required this.theme,
     required this.currentIndex,
+    this.currentUser,
     required this.onItemSelected,
     required this.navItems,
     required this.onLogout,
@@ -138,6 +225,7 @@ class _VirtualSidebar extends StatelessWidget {
 
   final ThemeData theme;
   final int currentIndex;
+  final User? currentUser;
   final ValueChanged<int> onItemSelected;
   final List<_NavItem> navItems;
   final VoidCallback onLogout;
@@ -148,7 +236,7 @@ class _VirtualSidebar extends StatelessWidget {
     return Container(
       width: 280,
       decoration: const BoxDecoration(
-        gradient: VirtualClassTheme.primaryGradient,
+        gradient: VirtualClassTheme.headerGradient,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,49 +245,44 @@ class _VirtualSidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
             child: Row(
               children: [
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [
-                        Theme.of(context).colorScheme.primary.withOpacity(0.8),
-                        Theme.of(context).colorScheme.primary,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
+                Expanded(
+                  child: Row(
+                    children: [
+                      VirtualClassAvatar(
+                        name: currentUser?.fullName ?? 'User',
+                        imageUrl: currentUser?.avatarUrl,
+                        radius: 32,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              currentUser?.fullName ?? 'User',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            Text(
+                              currentUser?.email ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                  padding: const EdgeInsets.all(3), // border thickness
-                  child: ClipOval(
-                    child: Image.network(
-                      'https://media.licdn.com/dms/image/v2/D4D03AQEiXZGGIaZMEQ/profile-displayphoto-shrink_200_200/B4DZdeuu8HHMAg-/0/1749640999211?e=2147483647&v=beta&t=J4iNdNK6B0JWLmMrc4xSACEoqGHdAWESqv-P6wWyFEE',
-                      fit: BoxFit.cover,
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return const Center(
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Center(
-                          child: Icon(Icons.person, size: 40, color: Colors.white),
-                        );
-                      },
-                    ),
-                  ),
                 ),
-
-
-                const Spacer(),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: Colors.white24,

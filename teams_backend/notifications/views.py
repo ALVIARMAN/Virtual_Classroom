@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from notifications.models import Notification
-from notifications.serializers import NotificationSerializer
+from notifications.serializers import NotificationSerializer, FCMDeviceSerializer
 
 
 class NotificationListView(generics.ListAPIView):
@@ -38,3 +38,8 @@ class NotificationMarkReadView(APIView):
     def post_all(self, request):
         Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FCMDeviceCreateView(generics.CreateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = FCMDeviceSerializer

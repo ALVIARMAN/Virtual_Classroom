@@ -13,7 +13,6 @@ class ClassroomSerializer(serializers.ModelSerializer):
         fields = (
             'id',
             'name',
-            'description',
             'code',
             'status',
             'requires_approval',
@@ -32,12 +31,13 @@ class ClassroomUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Classroom
         fields = (
+            'id',
             'name',
-            'description',
             'requires_approval',
             'video_link',
             'status',
         )
+        read_only_fields = ('id',)
 
 
 class ClassroomCreateSerializer(serializers.ModelSerializer):
@@ -45,7 +45,6 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
         model = Classroom
         fields = (
             'name',
-            'description',
             'requires_approval',
             'video_link',
             'organization',

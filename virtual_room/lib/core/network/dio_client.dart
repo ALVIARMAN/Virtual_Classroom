@@ -21,6 +21,9 @@ class DioClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // Add ngrok bypass headers to every request
+          options.headers.addAll(apiExtraHeaders);
+
           if (!_isPublicPath(options.path)) {
             final token = await _storage.read(key: 'access');
             if (token != null && token.isNotEmpty) {

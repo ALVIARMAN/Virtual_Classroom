@@ -28,9 +28,7 @@ services:
     build: .
     image: virtual_classroom_backend:latest
     container_name: alvi_teams_backend
-    command: >
-      sh -c "python manage.py migrate &&
-             python manage.py runserver 0.0.0.0:8000"
+    command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
       - media_files:/app/media
@@ -38,16 +36,6 @@ services:
       - "8000:8000"
     env_file:
       - .env
-    environment:
-      DEBUG: "True"
-      DB_HOST: db
-      DB_NAME: msteams
-      DB_USER: alvi
-      DB_PASSWORD: alvi123
-      REDIS_HOST: redis
-      SECRET_KEY: dev-secret-key-change-in-production
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       db:
         condition: service_healthy
@@ -66,16 +54,6 @@ services:
       - "8001:8001"
     env_file:
       - .env
-    environment:
-      DEBUG: "True"
-      DB_HOST: db
-      DB_NAME: msteams
-      DB_USER: alvi
-      DB_PASSWORD: alvi123
-      REDIS_HOST: redis
-      SECRET_KEY: dev-secret-key-change-in-production
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       db:
         condition: service_healthy
@@ -92,16 +70,6 @@ services:
       - media_files:/app/media
     env_file:
       - .env
-    environment:
-      DEBUG: "True"
-      DB_HOST: db
-      DB_NAME: msteams
-      DB_USER: alvi
-      DB_PASSWORD: alvi123
-      REDIS_HOST: redis
-      SECRET_KEY: dev-secret-key-change-in-production
-      CELERY_BROKER_URL: redis://redis:6379/0
-      CELERY_RESULT_BACKEND: redis://redis:6379/0
     depends_on:
       db:
         condition: service_healthy
@@ -118,6 +86,19 @@ services:
       - "8080:80"
     depends_on:
       - backend
+
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: alvi_teams_livekit
+    command: --config /livekit.yaml
+    volumes:
+      - ./livekit.yaml:/livekit.yaml
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+    environment:
+      LIVEKIT_KEYS: "devkey: secret"
 
 volumes:
   mysql_data:

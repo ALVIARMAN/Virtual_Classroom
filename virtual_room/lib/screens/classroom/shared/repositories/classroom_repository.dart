@@ -22,4 +22,6 @@ class ClassroomRepository {
     );
     return Classroom.fromJson(res);
   }
+
+  Future<void> deleteClassroom(String classroomId) => _api.deleteClassroom(classroomId);
 }

@@ -13,11 +13,20 @@ class ClassroomFileService {
 
   String resolveUrl(String fileUrl) {
     if (fileUrl.isEmpty) return fileUrl;
-    if (fileUrl.startsWith('http://') || fileUrl.startsWith('https://')) {
-      return fileUrl;
+    String resolved = fileUrl;
+    if (!fileUrl.startsWith('http://') && !fileUrl.startsWith('https://')) {
+      if (fileUrl.startsWith('/')) {
+        resolved = '$apiHost$fileUrl';
+      } else {
+        resolved = '$apiHost/$fileUrl';
+      }
     }
-    if (fileUrl.startsWith('/')) return '$apiHost$fileUrl';
-    return '$apiHost/$fileUrl';
+
+    // Force https for ngrok to avoid preflight redirects on web
+    if (resolved.contains('ngrok-free.dev') && resolved.startsWith('http://')) {
+      resolved = resolved.replaceFirst('http://', 'https://');
+    }
+    return resolved;
   }
 
   FilePreviewType previewTypeFor(String fileName) {
@@ -36,7 +45,7 @@ class ClassroomFileService {
   Future<Uint8List> downloadBytes(String fileUrl) async {
     final url = resolveUrl(fileUrl);
     final token = await DioClient.instance.getAccessToken();
-    final response = await Dio().get<List<int>>(
+    final response = await Dio().get<dynamic>(
       url,
       options: Options(
         responseType: ResponseType.bytes,
@@ -46,7 +55,16 @@ class ClassroomFileService {
         },
       ),
     );
-    return Uint8List.fromList(response.data ?? []);
+
+    if (response.data is Uint8List) {
+      return response.data as Uint8List;
+    }
+    
+    if (response.data is List<int>) {
+      return Uint8List.fromList(response.data as List<int>);
+    }
+
+    throw Exception('Unexpected response type: ${response.data.runtimeType}');
   }
 
   Future<void> openExternally(String fileUrl) async {

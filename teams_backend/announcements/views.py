@@ -1,16 +1,23 @@
 from rest_framework import generics, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError, NotFound
+from rest_framework.parsers import FormParser, MultiPartParser, JSONParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from announcements.models import Announcement, Comment, Reaction
+from announcements.models import (
+    Announcement,
+    Comment,
+    Reaction,
+    AnnouncementAttachment,
+    CommentAttachment,
+)
 from announcements.serializers import (
     AnnouncementSerializer,
     CommentSerializer,
     ReactionSerializer,
 )
-from common.scoping import get_classroom_or_404
+from common.scoping import get_classroom_or_404, is_classroom_teacher
 from enrollments.models import Enrollment
 from notifications.services import (
     notify_new_announcement,
@@ -18,22 +25,51 @@ from notifications.services import (
 )
 
 
+def _handle_announcement_attachments(announcement, request):
+    files = request.FILES.getlist('files') or (
+        [request.FILES['file']] if request.FILES.get('file') else []
+    )
+    for f in files:
+        AnnouncementAttachment.objects.create(
+            announcement=announcement,
+            file=f,
+            file_name=f.name,
+            file_size=f.size,
+        )
+
+
+def _handle_comment_attachments(comment, request):
+    files = request.FILES.getlist('files') or (
+        [request.FILES['file']] if request.FILES.get('file') else []
+    )
+    for f in files:
+        CommentAttachment.objects.create(
+            comment=comment,
+            file=f,
+            file_name=f.name,
+            file_size=f.size,
+        )
+
+
 class ClassroomAnnouncementListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = AnnouncementSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
         classroom = get_classroom_or_404(self.request.user, self.kwargs['pk'])
         return Announcement.objects.filter(
             classroom=classroom,
             is_published=True,
-        ).select_related('author').order_by('-created_at')
+        ).select_related('author').prefetch_related('attachments', 'comments__author', 'comments__attachments').order_by('-created_at')
 
     def perform_create(self, serializer):
         classroom = get_classroom_or_404(self.request.user, self.kwargs['pk'])
         if not self._can_post(classroom):
             raise PermissionDenied('You must be enrolled in this class to post.')
         announcement = serializer.save(classroom=classroom, author=self.request.user)
+        _handle_announcement_attachments(announcement, self.request)
+
         if announcement.is_published:
             notify_new_announcement(announcement)
 
@@ -64,6 +100,7 @@ class ClassroomAnnouncementListCreateView(generics.ListCreateAPIView):
 class AnnouncementCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = AnnouncementSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def perform_create(self, serializer):
         classroom_id = serializer.validated_data.pop('classroom_id', None)
@@ -73,6 +110,8 @@ class AnnouncementCreateView(generics.CreateAPIView):
         if not self._can_post(classroom):
             raise PermissionDenied('You must be enrolled in this class to post.')
         announcement = serializer.save(classroom=classroom, author=self.request.user)
+        _handle_announcement_attachments(announcement, self.request)
+
         if announcement.is_published:
             notify_new_announcement(announcement)
 
@@ -89,6 +128,7 @@ class AnnouncementCreateView(generics.CreateAPIView):
 class CommentCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = CommentSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def perform_create(self, serializer):
         announcement = Announcement.objects.select_related('classroom').filter(
@@ -99,6 +139,8 @@ class CommentCreateView(generics.CreateAPIView):
             raise NotFound()
         get_classroom_or_404(self.request.user, announcement.classroom_id)
         comment = serializer.save(announcement=announcement, author=self.request.user)
+        _handle_comment_attachments(comment, self.request)
+
         notify_new_comment(comment)
 
 
@@ -123,3 +165,53 @@ class ReactionView(APIView):
     def delete(self, request, pk):
         Reaction.objects.filter(announcement_id=pk, user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AnnouncementDetailView(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = AnnouncementSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_object(self):
+        announcement = Announcement.objects.filter(pk=self.kwargs['pk']).first()
+        if not announcement:
+            raise NotFound()
+        get_classroom_or_404(self.request.user, announcement.classroom_id)
+        return announcement
+
+    def perform_update(self, serializer):
+        obj = self.get_object()
+        if obj.author_id != self.request.user.id and not is_classroom_teacher(self.request.user, obj.classroom):
+            raise PermissionDenied("You cannot edit this announcement.")
+        announcement = serializer.save()
+        _handle_announcement_attachments(announcement, self.request)
+
+    def perform_destroy(self, instance):
+        if instance.author_id != self.request.user.id and not is_classroom_teacher(self.request.user, instance.classroom):
+            raise PermissionDenied("You cannot delete this announcement.")
+        instance.delete()
+
+
+class CommentDetailView(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = CommentSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_object(self):
+        comment = Comment.objects.filter(pk=self.kwargs['pk']).first()
+        if not comment:
+            raise NotFound()
+        get_classroom_or_404(self.request.user, comment.announcement.classroom_id)
+        return comment
+
+    def perform_update(self, serializer):
+        obj = self.get_object()
+        if obj.author_id != self.request.user.id:
+            raise PermissionDenied("You cannot edit this comment.")
+        comment = serializer.save()
+        _handle_comment_attachments(comment, self.request)
+
+    def perform_destroy(self, instance):
+        if instance.author_id != self.request.user.id and not is_classroom_teacher(self.request.user, instance.announcement.classroom):
+            raise PermissionDenied("You cannot delete this comment.")
+        instance.delete()

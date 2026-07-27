@@ -64,8 +64,22 @@ class ApiService {
     required String fullName,
     String? username,
     String? avatarUrl,
+    PlatformFile? avatarFile,
   }) async {
     try {
+      if (avatarFile != null) {
+        final multipart = await _multipartFromPlatformFile(avatarFile);
+        if (multipart == null) {
+          throw ApiException('Could not read selected file.');
+        }
+        final res = await _dio.patch('/users/me/', data: FormData.fromMap({
+          'full_name': fullName.trim(),
+          if (username != null) 'username': username.trim(),
+          'avatar': multipart,
+        }));
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+
       final res = await _dio.patch('/users/me/', data: {
         'full_name': fullName.trim(),
         if (username != null) 'username': username.trim(),
@@ -167,6 +181,14 @@ class ApiService {
     }
   }
 
+  Future<void> deleteClassroom(String classroomId) async {
+    try {
+      await _dio.delete('/classrooms/${_classroomPath(classroomId)}/');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<List<dynamic>> getEnrollments(String classroomId) async {
     try {
       final res = await _dio.get('/classrooms/${_classroomPath(classroomId)}/enrollments/');
@@ -195,15 +217,88 @@ class ApiService {
   Future<Map<String, dynamic>> createAnnouncement({
     required String classroomId,
     required String title,
+    String subheading = '',
     required String content,
+    String bannerColor = '#5A61C6',
+    PlatformFile? bannerImage,
+    List<PlatformFile> files = const [],
   }) async {
     try {
-      final res = await _dio.post('/announcements/', data: {
+      final Map<String, dynamic> data = {
         'classroom_id': int.parse(_classroomPath(classroomId)),
         'title': title.trim(),
+        'subheading': subheading.trim(),
         'content': content.trim(),
-      });
+        'banner_color': bannerColor,
+      };
+
+      if (bannerImage != null || files.isNotEmpty) {
+        if (bannerImage != null) {
+          final m = await _multipartFromPlatformFile(bannerImage);
+          if (m != null) data['banner_image'] = m;
+        }
+        if (files.isNotEmpty) {
+          final List<MultipartFile> multiparts = [];
+          for (final f in files) {
+            final m = await _multipartFromPlatformFile(f);
+            if (m != null) multiparts.add(m);
+          }
+          data['files'] = multiparts;
+        }
+        final res = await _dio.post('/announcements/', data: FormData.fromMap(data));
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+
+      final res = await _dio.post('/announcements/', data: data);
       return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> updateAnnouncement({
+    required String announcementId,
+    String? title,
+    String? subheading,
+    String? content,
+    String? bannerColor,
+    PlatformFile? bannerImage,
+    List<PlatformFile> files = const [],
+  }) async {
+    try {
+      final Map<String, dynamic> data = {};
+      if (title != null) data['title'] = title.trim();
+      if (subheading != null) data['subheading'] = subheading.trim();
+      if (content != null) data['content'] = content.trim();
+      if (bannerColor != null) data['banner_color'] = bannerColor;
+
+      if (bannerImage != null || files.isNotEmpty) {
+        if (bannerImage != null) {
+          final m = await _multipartFromPlatformFile(bannerImage);
+          if (m != null) data['banner_image'] = m;
+        }
+        if (files.isNotEmpty) {
+          final List<MultipartFile> multiparts = [];
+          for (final f in files) {
+            final m = await _multipartFromPlatformFile(f);
+            if (m != null) multiparts.add(m);
+          }
+          data['files'] = multiparts;
+        }
+        final res = await _dio.patch('/announcements/$announcementId/', data: FormData.fromMap(data));
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+
+      final res = await _dio.patch('/announcements/$announcementId/', data: data);
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteAnnouncement(String announcementId) async {
+    try {
+      await _dio.delete('/announcements/$announcementId/');
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -212,12 +307,61 @@ class ApiService {
   Future<Map<String, dynamic>> commentAnnouncement({
     required String announcementId,
     required String content,
+    List<PlatformFile> files = const [],
   }) async {
     try {
+      if (files.isNotEmpty) {
+        final List<MultipartFile> multiparts = [];
+        for (final f in files) {
+          final m = await _multipartFromPlatformFile(f);
+          if (m != null) multiparts.add(m);
+        }
+        final res = await _dio.post(
+          '/announcements/$announcementId/comments/',
+          data: FormData.fromMap({
+            'content': content.trim(),
+            'files': multiparts,
+          }),
+        );
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+
       final res = await _dio.post('/announcements/$announcementId/comments/', data: {
         'content': content.trim(),
       });
       return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> updateComment({
+    required String commentId,
+    required String content,
+    List<PlatformFile> files = const [],
+  }) async {
+    try {
+      final Map<String, dynamic> data = {'content': content.trim()};
+      if (files.isNotEmpty) {
+        final List<MultipartFile> multiparts = [];
+        for (final f in files) {
+          final m = await _multipartFromPlatformFile(f);
+          if (m != null) multiparts.add(m);
+        }
+        data['files'] = multiparts;
+        final res = await _dio.patch('/comments/$commentId/', data: FormData.fromMap(data));
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+      final res = await _dio.patch('/comments/$commentId/', data: data);
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteComment(String commentId) async {
+    try {
+      await _dio.delete('/comments/$commentId/');
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }
@@ -356,13 +500,18 @@ class ApiService {
     required List<PlatformFile> files,
   }) async {
     try {
-      final formData = FormData();
+      final List<MultipartFile> multipartFiles = [];
       for (final file in files) {
         final multipart = await _multipartFromPlatformFile(file);
         if (multipart != null) {
-          formData.files.add(MapEntry('files', multipart));
+          multipartFiles.add(multipart);
         }
       }
+      
+      final formData = FormData.fromMap({
+        'files': multipartFiles,
+      });
+
       final res = await _dio.post('/assignments/$assignmentId/submit/', data: formData);
       return Map<String, dynamic>.from(res.data as Map);
     } on DioException catch (e) {
@@ -602,73 +751,6 @@ class ApiService {
     }
   }
 
-  Future<List<dynamic>> getConversations() async {
-    try {
-      final res = await _dio.get('/chat/conversations/');
-      return _unwrapList(res.data);
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> createConversation({
-    required String type,
-    String name = '',
-    List<int> participantIds = const [],
-  }) async {
-    try {
-      final res = await _dio.post('/chat/conversations/', data: {
-        'type': type,
-        'name': name.trim(),
-        'participant_ids': participantIds,
-      });
-      return Map<String, dynamic>.from(res.data as Map);
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
-
-  Future<List<dynamic>> getMessages(String conversationId) async {
-    try {
-      final res = await _dio.get('/chat/conversations/$conversationId/messages/');
-      return _unwrapList(res.data);
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> sendMessageRest({
-    required String conversationId,
-    required String content,
-    PlatformFile? file,
-  }) async {
-    try {
-      final trimmed = content.trim();
-      if (file != null) {
-        final multipart = await _multipartFromPlatformFile(file);
-        if (multipart == null) {
-          throw ApiException('Could not read selected file.');
-        }
-        final res = await _dio.post(
-          '/chat/conversations/$conversationId/messages/',
-          data: FormData.fromMap({
-            if (trimmed.isNotEmpty) 'content': trimmed,
-            'file': multipart,
-          }),
-        );
-        return Map<String, dynamic>.from(res.data as Map);
-      }
-
-      final res = await _dio.post('/chat/conversations/$conversationId/messages/', data: {
-        'content': trimmed,
-        'type': 'TEXT',
-      });
-      return Map<String, dynamic>.from(res.data as Map);
-    } on DioException catch (e) {
-      throw ApiException.fromDio(e);
-    }
-  }
-
   Future<List<dynamic>> getCalendar({DateTime? start, DateTime? end}) async {
     try {
       final res = await _dio.get('/calendar/', queryParameters: {
@@ -791,6 +873,64 @@ class ApiService {
         'name': name.trim(),
         'start_date': _dateOnly(startDate),
         'end_date': _dateOnly(endDate),
+      });
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  // --- Meetings API ---
+
+  Future<Map<String, dynamic>> createMeeting({
+    required String type,
+    String? classroomId,
+    String? organizationId,
+  }) async {
+    try {
+      final res = await _dio.post('/meetings/', data: {
+        'type': type,
+        if (classroomId != null) 'classroom': int.parse(classroomId),
+        if (organizationId != null) 'organization': int.parse(organizationId),
+      });
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> joinMeeting(int meetingId) async {
+    try {
+      final res = await _dio.post('/meetings/$meetingId/join/');
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> getMeeting(int meetingId) async {
+    try {
+      final res = await _dio.get('/meetings/$meetingId/');
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> leaveMeeting(int meetingId) async {
+    try {
+      final res = await _dio.post('/meetings/$meetingId/leave/');
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> registerFCMToken(String token) async {
+    try {
+      final res = await _dio.post('/notifications/fcm-token/', data: {
+        'registration_id': token,
+        'device_type': 'android', // You can detect platform here
       });
       return Map<String, dynamic>.from(res.data as Map);
     } on DioException catch (e) {

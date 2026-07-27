@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/app_models.dart';
+import '../../../../widgets/header_gradient.dart';
 import '../../../../widgets/virtual_class_card.dart';
 import '../../assignments/providers/assignments_provider.dart';
 import '../../shared/utils/classroom_date_format.dart';
@@ -166,6 +167,7 @@ class _SubmissionDetailScreenState extends ConsumerState<SubmissionDetailScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isTeacher ? submission.studentName : 'My Submission'),
+        flexibleSpace: const HeaderGradient(),
       ),
       body: RefreshIndicator(
         onRefresh: _refreshSubmission,

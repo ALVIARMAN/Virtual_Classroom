@@ -1,6 +1,24 @@
 from rest_framework import serializers
 
-from announcements.models import Announcement, Comment, Reaction
+from announcements.models import (
+    Announcement,
+    Comment,
+    Reaction,
+    AnnouncementAttachment,
+    CommentAttachment,
+)
+
+
+class AnnouncementAttachmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AnnouncementAttachment
+        fields = ('id', 'file_name', 'file_size', 'file_url', 'uploaded_at')
+
+
+class CommentAttachmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CommentAttachment
+        fields = ('id', 'file_name', 'file_size', 'file_url', 'uploaded_at')
 
 
 class AnnouncementSerializer(serializers.ModelSerializer):
@@ -9,6 +27,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
     comment_count = serializers.SerializerMethodField()
     classroom_id = serializers.IntegerField(write_only=True, required=False)
     comments = serializers.SerializerMethodField()
+    attachments = AnnouncementAttachmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Announcement
@@ -19,16 +38,20 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             'author',
             'author_name',
             'title',
+            'subheading',
             'content',
+            'banner_color',
+            'banner_image',
             'scheduled_for',
             'is_published',
             'pin_status',
             'reaction_count',
             'comment_count',
             'comments',
+            'attachments',
             'created_at',
         )
-        read_only_fields = ('id', 'author', 'classroom', 'is_published', 'created_at', 'comments')
+        read_only_fields = ('id', 'author', 'classroom', 'is_published', 'created_at', 'comments', 'attachments')
 
     def get_reaction_count(self, obj):
         return obj.reactions.count()
@@ -42,6 +65,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
 
 class CommentSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source='author.full_name', read_only=True)
+    attachments = CommentAttachmentSerializer(many=True, read_only=True)
 
     class Meta:
         model = Comment
@@ -52,9 +76,10 @@ class CommentSerializer(serializers.ModelSerializer):
             'author_name',
             'content',
             'parent',
+            'attachments',
             'created_at',
         )
-        read_only_fields = ('id', 'announcement', 'author', 'created_at')
+        read_only_fields = ('id', 'announcement', 'author', 'created_at', 'attachments')
 
 
 class ReactionSerializer(serializers.ModelSerializer):

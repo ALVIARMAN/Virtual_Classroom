@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../widgets/header_gradient.dart';
 import '../../../../models/app_models.dart';
 import '../../shared/widgets/classroom_error_view.dart' show showClassroomErrorSnackBar;
 import '../../shared/widgets/classroom_loading_skeleton.dart';
@@ -178,7 +179,10 @@ class _AssignmentCreateScreenState extends ConsumerState<AssignmentCreateScreen>
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.isEditing ? 'Edit Assignment' : 'Create Assignment')),
+        appBar: AppBar(
+        title: Text(widget.isEditing ? 'Edit Assignment' : 'Create Assignment'),
+        flexibleSpace: const HeaderGradient(),
+      ),
         body: const ClassroomLoadingSkeleton(itemCount: 2),
       );
     }
@@ -186,6 +190,7 @@ class _AssignmentCreateScreenState extends ConsumerState<AssignmentCreateScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Edit Assignment' : 'Create Assignment'),
+        flexibleSpace: const HeaderGradient(),
         actions: [
           if (widget.isEditing && widget.assignment?.status == 'DRAFT')
             TextButton(

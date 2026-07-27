@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../config/virtual_class_theme.dart';
+import '../../../core/style/virtual_class_theme.dart';
+import '../../../widgets/header_gradient.dart';
+import '../../../widgets/app_bar_action.dart';
 import '../activity/screens/activity_feed_screen.dart';
 import '../assignments/screens/assignments_list_screen.dart';
 import '../documents/screens/documents_screen.dart';
@@ -11,6 +13,9 @@ import '../settings/screens/class_settings_screen.dart';
 import '../shared/providers/classroom_session_provider.dart';
 import '../shared/widgets/classroom_error_view.dart';
 import '../submissions/screens/submissions_hub_screen.dart';
+import 'package:virtual_room/core/config/app_config.dart';
+import '../../../services/api_service.dart';
+import '../../meeting/call_screen.dart';
 
 enum ClassDetailTab {
   activity(Icons.campaign_outlined, 'Posts'),
@@ -52,6 +57,35 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
     _tabController = TabController(length: length, vsync: this);
   }
 
+  Future<void> _startClassMeeting() async {
+    try {
+      final api = ApiService();
+      final meeting = await api.createMeeting(
+        type: 'CLASSROOM',
+        classroomId: widget.classId,
+      );
+
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CallScreen(
+              roomUrl: liveKitUrl,
+              token: meeting['token'],
+              roomName: meeting['room_name'],
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
   Widget _tabBody(ClassDetailTab tab) {
     switch (tab) {
       case ClassDetailTab.activity:
@@ -73,6 +107,7 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final session = ref.watch(classroomSessionProvider(widget.classId));
 
     return session.when(
@@ -94,17 +129,44 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(data.classroom.name),
-            flexibleSpace: Container(
-              decoration: const BoxDecoration(
-                gradient: VirtualClassTheme.primaryGradient,
+            title: Text(
+              data.classroom.name,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
               ),
             ),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            flexibleSpace: const HeaderGradient(),
+            actions: [
+              AppBarAction(
+                onPressed: _startClassMeeting,
+                icon: Icons.video_call_rounded,
+                tooltip: 'Start Meeting',
+              ),
+              const SizedBox(width: 8),
+            ],
             bottom: TabBar(
               controller: controller,
               isScrollable: true,
+              labelColor: Colors.white,
+              unselectedLabelColor: Colors.lightBlueAccent,
+              indicator: UnderlineTabIndicator(
+                borderSide: const BorderSide(
+                  color: Colors.white,
+                  width: 3,
+                ),
+                borderRadius: BorderRadius.circular(8),
+              ),
               tabs: _visibleTabs
-                  .map((t) => Tab(icon: Icon(t.icon), text: t.label))
+                  .map(
+                    (t) => Tab(
+                      icon: Icon(t.icon),
+                      text: t.label,
+                    ),
+                  )
                   .toList(),
             ),
           ),

@@ -1,0 +1,286 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../models/chat_models.dart';
+import '../../../screens/classroom/shared/screens/file_preview_screen.dart';
+import '../../../screens/classroom/shared/services/classroom_file_service.dart';
+
+class ChatMessageBubble extends StatelessWidget {
+  const ChatMessageBubble({
+    super.key,
+    required this.message,
+    required this.isMe,
+    required this.showSenderName,
+    this.sentColor = const Color(0xFFDCF8C6),
+    this.receivedColor = Colors.white,
+    this.fileService = const ClassroomFileService(),
+  });
+
+  final ChatMessage message;
+  final bool isMe;
+  final bool showSenderName;
+  final Color sentColor;
+  final Color receivedColor;
+  final ClassroomFileService fileService;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+        decoration: BoxDecoration(
+          color: isMe ? colorScheme.primaryContainer : colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(isMe ? 20 : 4),
+            bottomRight: Radius.circular(isMe ? 4 : 20),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 1,
+              offset: const Offset(0, 1),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(20),
+            topRight: const Radius.circular(20),
+            bottomLeft: Radius.circular(isMe ? 20 : 4),
+            bottomRight: Radius.circular(isMe ? 4 : 20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showSenderName)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                  child: Text(
+                    message.senderName,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: isMe ? colorScheme.onPrimaryContainer : colorScheme.primary,
+                    ),
+                  ),
+                ),
+              if (message.isImage && message.hasAttachment)
+                _ImageAttachment(
+                  fileUrl: message.fileUrl,
+                  fileService: fileService,
+                  fileName: message.fileName,
+                )
+              else if (message.isFile && message.hasAttachment)
+                _FileAttachment(
+                  fileName: message.fileName,
+                  fileUrl: message.fileUrl,
+                  fileService: fileService,
+                ),
+              if (_shouldShowText(message))
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    message.hasAttachment && message.isImage ? 6 : 10,
+                    14,
+                    6,
+                  ),
+                  child: Text(
+                    message.content,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.4,
+                      color: isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    message.createdAt != null
+                        ? DateFormat('h:mm a').format(message.createdAt!.toLocal())
+                        : '',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
+                          .withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+
+  bool _shouldShowText(ChatMessage message) {
+    if (message.content.isEmpty) return false;
+    if (message.isText) return true;
+    if (message.isImage && message.content == message.fileName) return false;
+    return true;
+  }
+}
+
+class _ImageAttachment extends StatefulWidget {
+  const _ImageAttachment({
+    required this.fileUrl,
+    required this.fileService,
+    required this.fileName,
+  });
+
+  final String fileUrl;
+  final ClassroomFileService fileService;
+  final String fileName;
+
+  @override
+  State<_ImageAttachment> createState() => _ImageAttachmentState();
+}
+
+class _ImageAttachmentState extends State<_ImageAttachment> {
+  Uint8List? _bytes;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final bytes = await widget.fileService.downloadBytes(widget.fileUrl);
+      if (!mounted) return;
+      setState(() {
+        _bytes = bytes;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FilePreviewScreen(
+            fileName: widget.fileName,
+            fileUrl: widget.fileUrl,
+          ),
+        ),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280, maxHeight: 280),
+        child: _loading
+            ? const SizedBox(
+                width: 200,
+                height: 160,
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            : _bytes != null
+                ? Image.memory(_bytes!, fit: BoxFit.cover)
+                : const SizedBox(
+                    width: 200,
+                    height: 120,
+                    child: Center(child: Icon(Icons.broken_image_outlined)),
+                  ),
+      ),
+    );
+  }
+}
+
+class _FileAttachment extends StatelessWidget {
+  const _FileAttachment({
+    required this.fileName,
+    required this.fileUrl,
+    required this.fileService,
+  });
+
+  final String fileName;
+  final String fileUrl;
+  final ClassroomFileService fileService;
+
+  IconData get _icon {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.pdf')) return Icons.picture_as_pdf;
+    if (lower.endsWith('.doc') || lower.endsWith('.docx')) return Icons.description;
+    if (lower.endsWith('.xls') || lower.endsWith('.xlsx')) return Icons.table_chart;
+    if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return Icons.slideshow;
+    return Icons.insert_drive_file;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FilePreviewScreen(
+            fileName: fileName.isNotEmpty ? fileName : 'Attachment',
+            fileUrl: fileUrl,
+          ),
+        ),
+      ),
+      child: Container(
+        margin: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(_icon, size: 24, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    fileName.isNotEmpty ? fileName : 'Attachment',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Tap to open',
+                    style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.open_in_new, size: 16, color: theme.colorScheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+
+}

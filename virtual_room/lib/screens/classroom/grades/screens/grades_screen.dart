@@ -105,18 +105,49 @@ class _TeacherGrades extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: VirtualClassCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    padding: EdgeInsets.zero,
+                    child: ExpansionTile(
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                      collapsedShape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(12)),
+                      ),
+                      title: Text(
+                        stats.assignmentTitle,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Average: ${stats.averagePercentage}%'),
+                          Text('High: ${stats.high ?? '-'} | Low: ${stats.low ?? '-'}'),
+                        ],
+                      ),
                       children: [
-                        Text(stats.assignmentTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Average: ${stats.averagePercentage}%'),
-                            Text('Max: ${stats.maxPoints}'),
-                          ],
-                        ),
+                        const Divider(height: 1),
+                        if (stats.studentMarks.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Text('No student marks available'),
+                          )
+                        else
+                          ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: stats.studentMarks.length,
+                            itemBuilder: (context, index) {
+                              final mark = stats.studentMarks[index];
+                              return ListTile(
+                                dense: true,
+                                title: Text(mark.studentName),
+                                trailing: Text(
+                                  '${mark.points} pts (${mark.percentage}%)',
+                                  style: const TextStyle(fontWeight: FontWeight.w500),
+                                ),
+                              );
+                            },
+                          ),
                       ],
                     ),
                   ),

@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../config/activity_styles.dart';
+import '../../core/style/activity_styles.dart';
+import '../../core/style/virtual_class_theme.dart';
+import '../../widgets/header_gradient.dart';
+import '../../widgets/app_bar_action.dart';
 import '../../core/network/api_exception.dart';
 import '../../core/network/websocket_service.dart';
 import '../../models/app_models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/virtual_class_card.dart';
+import '../classroom/assignments/screens/assignment_detail_screen.dart';
+import '../classroom/submissions/screens/submission_detail_screen.dart';
+import '../classroom/submissions/screens/teacher_submission_list_screen.dart';
 import '../classroom/class_detail_screen.dart';
 
 class ActivityScreen extends StatefulWidget {
@@ -66,22 +72,81 @@ class _ActivityScreenState extends State<ActivityScreen> {
         await api.markNotificationRead(notification.id);
       }
       if (!mounted) return;
-      final classId = _classIdFromLink(notification.relativeLink);
-      if (classId != null) {
+
+      final link = notification.relativeLink;
+      final assignmentMatch = RegExp(r'assignments/(\d+)').firstMatch(link);
+      final submissionMatch = RegExp(r'submissions/(\d+)').firstMatch(link);
+      final classroomMatch = RegExp(r'class(?:rooms)?/(\d+)').firstMatch(link);
+
+      final classId = classroomMatch?.group(1);
+      final assignmentId = assignmentMatch?.group(1);
+      final submissionId = submissionMatch?.group(1);
+
+      if (submissionId != null && assignmentId != null) {
+        final me = await api.getMe();
+        final isTeacher = me['role'] == 'TEACHER' || me['role'] == 'ORG_ADMIN';
+
+        if (isTeacher) {
+          final assignmentData = await api.getAssignment(assignmentId);
+          final assignment = Assignment.fromJson(assignmentData);
+          // For now, navigating to the list of submissions for that assignment is safer 
+          // as we need to fetch the full submission object to show details.
+          if (!mounted) return;
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TeacherSubmissionListScreen(assignment: assignment),
+            ),
+          );
+        } else {
+          // If a student gets a submission notification (unlikely based on current logic but possible), 
+          // go to their submission detail.
+          final assignmentData = await api.getAssignment(assignmentId);
+          final assignment = Assignment.fromJson(assignmentData);
+          final submissionData = await api.getMySubmission(assignmentId);
+          if (submissionData != null && mounted) {
+            final submission = Submission.fromJson(submissionData);
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SubmissionDetailScreen(
+                  assignment: assignment,
+                  submission: submission,
+                  classId: assignment.classroomId,
+                  isTeacher: false,
+                ),
+              ),
+            );
+          }
+        }
+      } else if (assignmentId != null) {
+        final me = await api.getMe();
+        final isTeacher = me['role'] == 'TEACHER' || me['role'] == 'ORG_ADMIN';
+        final assignmentData = await api.getAssignment(assignmentId);
+        final assignment = Assignment.fromJson(assignmentData);
+
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AssignmentDetailScreen(
+              assignment: assignment,
+              classId: assignment.classroomId,
+              isTeacher: isTeacher,
+            ),
+          ),
+        );
+      } else if (classId != null) {
         await Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => ClassDetailScreen(classId: classId)),
         );
       }
+
       await _load();
     } catch (e) {
       _showError(e);
     }
-  }
-
-  String? _classIdFromLink(String link) {
-    final match = RegExp(r'class(?:rooms)?/(\d+)').firstMatch(link);
-    return match?.group(1);
   }
 
   void _showError(Object error) {
@@ -94,8 +159,14 @@ class _ActivityScreenState extends State<ActivityScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(unreadCount > 0 ? 'Activity ($unreadCount)' : 'Activity'),
+        flexibleSpace: const HeaderGradient(),
         actions: [
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          AppBarAction(
+            onPressed: _load,
+            icon: Icons.refresh,
+            tooltip: 'Refresh',
+          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: loading

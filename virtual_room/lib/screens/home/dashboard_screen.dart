@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
-import '../../config/virtual_class_theme.dart';
+import '../../core/style/virtual_class_theme.dart';
+import '../../widgets/header_gradient.dart';
+import '../../widgets/app_bar_action.dart';
 import '../../services/api_service.dart';
 import '../../core/network/websocket_service.dart';
 import '../../models/classroom.dart';
 import '../../widgets/virtual_class_card.dart';
 import '../../widgets/virtual_class_button.dart';
 import '../classroom/class_detail_screen.dart';
-import 'create_class_screen.dart';
-import 'join_class_screen.dart';
+import '../classroom/create_class_screen.dart';
+import '../classroom/join_class_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -62,25 +64,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text('Virtual Room'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: VirtualClassTheme.primaryGradient,
-          ),
-        ),
+        flexibleSpace: const HeaderGradient(),
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
+          AppBarAction(
+            icon: Icons.search,
             onPressed: () {
               // TODO: Implement search
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.more_vert),
+          AppBarAction(
+            icon: Icons.more_vert,
             onPressed: () {
               // TODO: Implement menu
             },
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: isLoading

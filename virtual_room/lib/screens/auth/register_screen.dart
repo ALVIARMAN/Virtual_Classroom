@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../config/virtual_class_theme.dart';
+import '../../core/style/virtual_class_theme.dart';
 import '../../core/network/api_exception.dart';
+import '../../widgets/header_gradient.dart';
 import '../../core/network/websocket_service.dart';
+import '../../core/notifications/fcm_manager.dart';
 import '../../services/api_service.dart';
 import '../../widgets/virtual_class_button.dart';
 import 'login_screen.dart';
@@ -37,6 +39,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return;
       }
       WebSocketService.instance.connect();
+
+      // Sync FCM token
+      FCMManager.instance.syncToken();
+
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
@@ -66,11 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         title: const Text('Create Account'),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: VirtualClassTheme.primaryGradient,
-          ),
-        ),
+        flexibleSpace: const HeaderGradient(),
         elevation: 0,
       ),
       body: SafeArea(

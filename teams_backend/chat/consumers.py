@@ -7,6 +7,7 @@ from django.core.cache import cache
 
 from chat.broadcast import broadcast_new_message
 from chat.models import ConversationMember, Message
+from notifications.utils import send_fcm_notification
 
 
 class StreamConsumer(AsyncWebsocketConsumer):
@@ -58,6 +59,10 @@ class StreamConsumer(AsyncWebsocketConsumer):
             await self._handle_typing(data)
         elif action == 'mark_read':
             await self._handle_mark_read(data)
+        elif action == 'call_invite':
+            await self._handle_call_invite(data)
+        elif action == 'call_response':
+            await self._handle_call_response(data)
 
     async def _handle_send_message(self, data):
         conversation_id = data.get('conversation_id')
@@ -92,6 +97,64 @@ class StreamConsumer(AsyncWebsocketConsumer):
         conversation_id = data.get('conversation_id')
         message_id = data.get('message_id')
         await self._update_last_read(conversation_id, message_id)
+
+    async def _handle_call_invite(self, data):
+        conversation_id = data.get('conversation_id')
+        meeting_id = data.get('meeting_id')
+        video = data.get('video', True)
+        payload = {
+            'event': 'call_invite',
+            'conversation_id': conversation_id,
+            'meeting_id': meeting_id,
+            'video': video,
+            'caller_id': self.user.id,
+            'caller_name': f"{self.user.first_name} {self.user.last_name}",
+        }
+        member_ids = await self._conversation_member_ids(conversation_id)
+        for uid in member_ids:
+            if uid != self.user.id:
+                # 1. Send via WebSocket
+                await self.channel_layer.group_send(
+                    f'user_{uid}',
+                    {'type': 'stream.event', 'payload': payload},
+                )
+                
+                # 2. Send via FCM (High Priority)
+                await self._send_call_fcm(uid, payload)
+
+    @database_sync_to_async
+    def _send_call_fcm(self, user_id, payload):
+        from django.contrib.auth import get_user_model
+        from notifications.utils import send_fcm_notification
+        User = get_user_model()
+        user = User.objects.filter(id=user_id).first()
+        if user:
+            send_fcm_notification(
+                user,
+                title="Incoming Call",
+                body=f"{payload['caller_name']} is calling you...",
+                data=payload,
+                high_priority=True
+            )
+
+    async def _handle_call_response(self, data):
+        conversation_id = data.get('conversation_id')
+        meeting_id = data.get('meeting_id')
+        accepted = data.get('accepted', False)
+        payload = {
+            'event': 'call_response',
+            'conversation_id': conversation_id,
+            'meeting_id': meeting_id,
+            'user_id': self.user.id,
+            'accepted': accepted,
+        }
+        member_ids = await self._conversation_member_ids(conversation_id)
+        for uid in member_ids:
+            if uid != self.user.id:
+                await self.channel_layer.group_send(
+                    f'user_{uid}',
+                    {'type': 'stream.event', 'payload': payload},
+                )
 
     async def stream_event(self, event):
         await self.send(text_data=json.dumps(event['payload']))

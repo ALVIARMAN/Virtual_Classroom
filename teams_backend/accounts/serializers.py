@@ -9,6 +9,7 @@ PUBLIC_SIGNUP_ROLES = (User.Role.TEACHER, User.Role.STUDENT)
 
 class UserSerializer(serializers.ModelSerializer):
     full_name = serializers.ReadOnlyField()
+    avatar_url = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -18,19 +19,28 @@ class UserSerializer(serializers.ModelSerializer):
             'username',
             'full_name',
             'role',
+            'avatar',
             'avatar_url',
             'organization_id',
             'date_joined',
         )
-        read_only_fields = ('id', 'role', 'organization_id', 'date_joined')
+        read_only_fields = ('id', 'role', 'organization_id', 'date_joined', 'avatar_url')
+
+    def get_avatar_url(self, obj):
+        if obj.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.avatar.url)
+            return obj.avatar.url
+        return obj.avatar_url
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
-    full_name = serializers.CharField(write_only=True)
+    full_name = serializers.CharField(write_only=True, required=False)
 
     class Meta:
         model = User
-        fields = ('full_name', 'avatar_url', 'username')
+        fields = ('full_name', 'avatar', 'username')
 
     def update(self, instance, validated_data):
         full_name = validated_data.pop('full_name', None)

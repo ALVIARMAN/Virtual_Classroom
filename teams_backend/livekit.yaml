@@ -1,0 +1,15 @@
+port: 7880
+bind_addresses:
+  - "0.0.0.0"
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: true
+  # Using reliable public STUN servers for NAT traversal
+  stun_servers:
+    - stun.l.google.com:19302
+    - global.stun.twilio.com:3478
+keys:
+  devkey: dev-secret-32-chars-long-for-livekit
+logging:
+  level: info

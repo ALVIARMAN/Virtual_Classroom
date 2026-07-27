@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/network/websocket_service.dart';
+import '../../core/notifications/fcm_manager.dart';
 import '../../services/api_service.dart';
 import '../home/home_screen.dart';
 import '../../widgets/virtual_class_button.dart';
@@ -30,6 +31,10 @@ class _LoginScreenState extends State<LoginScreen> {
       final res = await api.login(emailCtrl.text, passwordCtrl.text);
       if (res['access'] != null) {
         WebSocketService.instance.connect();
+        
+        // Sync FCM token
+        FCMManager.instance.syncToken();
+
         if (!mounted) return;
         Navigator.pushReplacement(
           context,
@@ -85,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'Alvi Teams',
+                      'Virtual Rooms',
                       style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: Theme.of(context).colorScheme.primary,

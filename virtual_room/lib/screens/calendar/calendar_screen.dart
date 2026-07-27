@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../config/virtual_class_theme.dart';
+import '../../core/style/virtual_class_theme.dart';
 import '../../core/network/api_exception.dart';
 import '../../models/app_models.dart';
+import '../../widgets/header_gradient.dart';
+import '../../widgets/app_bar_action.dart';
 import '../../services/api_service.dart';
 import '../../widgets/virtual_class_card.dart';
 
@@ -139,12 +141,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Calendar'),
-        actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))],
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: VirtualClassTheme.primaryGradient,
+        flexibleSpace: const HeaderGradient(),
+        actions: [
+          AppBarAction(
+            onPressed: _load,
+            icon: Icons.refresh,
+            tooltip: 'Refresh',
           ),
-        ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())

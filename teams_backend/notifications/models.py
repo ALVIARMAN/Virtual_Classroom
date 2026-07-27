@@ -31,3 +31,27 @@ class Notification(TimestampedModel):
             models.Index(fields=['user', '-created_at']),
             models.Index(fields=['user', 'is_read']),
         ]
+
+
+class FCMDevice(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='fcm_devices',
+    )
+    registration_id = models.CharField(max_length=500, unique=True)
+    device_id = models.CharField(max_length=255, blank=True, null=True)
+    device_type = models.CharField(
+        max_length=20,
+        choices=[('android', 'Android'), ('ios', 'iOS'), ('web', 'Web')],
+        default='android'
+    )
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['user', 'active']),
+            models.Index(fields=['registration_id']),
+        ]

@@ -6,6 +6,7 @@ class VirtualClassCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
   final Color? backgroundColor;
+  final Color? borderColor;
   final double? elevation;
 
   const VirtualClassCard({
@@ -15,6 +16,7 @@ class VirtualClassCard extends StatelessWidget {
     this.padding,
     this.margin,
     this.backgroundColor,
+    this.borderColor,
     this.elevation,
   });
 
@@ -36,7 +38,7 @@ class VirtualClassCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.1),
+                color: borderColor ?? theme.colorScheme.outline.withValues(alpha: 0.1),
                 width: 1,
               ),
             ),

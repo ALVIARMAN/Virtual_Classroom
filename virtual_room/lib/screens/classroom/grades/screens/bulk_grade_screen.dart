@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../widgets/header_gradient.dart';
 import '../../shared/widgets/classroom_empty_state.dart';
 import '../../shared/widgets/classroom_error_view.dart' show showClassroomErrorSnackBar;
 import '../../submissions/providers/submissions_provider.dart';
@@ -61,7 +62,10 @@ class _BulkGradeScreenState extends ConsumerState<BulkGradeScreen> {
   Widget build(BuildContext context) {
     if (widget.pending.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Bulk Grading')),
+        appBar: AppBar(
+        title: const Text('Bulk Grading'),
+        flexibleSpace: const HeaderGradient(),
+      ),
         body: const ClassroomEmptyState(
           icon: Icons.grade_outlined,
           title: 'Nothing to grade',
@@ -71,7 +75,10 @@ class _BulkGradeScreenState extends ConsumerState<BulkGradeScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bulk Grading')),
+      appBar: AppBar(
+        title: const Text('Bulk Grading'),
+        flexibleSpace: const HeaderGradient(),
+      ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: widget.pending.length,

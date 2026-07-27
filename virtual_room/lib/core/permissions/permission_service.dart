@@ -21,6 +21,7 @@ class PermissionService {
       case ClassroomPermission.viewResources:
         return true;
       case ClassroomPermission.createAnnouncement:
+        return true; // Staff and Students can now post
       case ClassroomPermission.manageAssignments:
       case ClassroomPermission.viewSubmissions:
       case ClassroomPermission.gradeSubmissions:

@@ -1,0 +1,23 @@
+#!/bin/sh
+
+# Exit immediately if a command exits with a non-zero status
+set -e
+
+echo "Waiting for MySQL..."
+while ! nc -z $DB_HOST $DB_PORT; do
+  sleep 0.1
+done
+echo "MySQL started"
+
+echo "Waiting for Redis..."
+while ! nc -z $REDIS_HOST $REDIS_PORT; do
+  sleep 0.1
+done
+echo "Redis started"
+
+# Run migrations
+echo "Running migrations..."
+python manage.py migrate
+
+# Execute the passed command
+exec "$@"

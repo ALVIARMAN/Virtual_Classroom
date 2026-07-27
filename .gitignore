@@ -1,14 +1,49 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
+*$py.class
+
+# Databases
 *.sqlite3
+
+# Environments
 .env
 .venv/
 venv/
+ENV/
+env/
+
+# Django stuff:
 media/
 staticfiles/
+
+# Testing
 .pytest_cache/
 .coverage
 htmlcov/
-*.egg-info/
+.tox/
 
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Project specific
+.artifacts/
+.cursor/
+*.log
+
+# Flutter/Dart
+virtual_room/build/
+virtual_room/.dart_tool/
+virtual_room/.packages
+virtual_room/.pub-cache/
+virtual_room/.pub/
+virtual_room/pubspec.lock
 virtual_room/virtual_classroom_promo
+
+# Credentials (BE CAREFUL)
+*firebase-credentials.json
+google-services.json
+GoogleService-Info.plist

@@ -22,6 +22,7 @@ class User(AbstractUser):
         blank=True,
         related_name='members',
     )
+    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
     avatar_url = models.URLField(max_length=500, blank=True, default='')
 
     USERNAME_FIELD = 'email'

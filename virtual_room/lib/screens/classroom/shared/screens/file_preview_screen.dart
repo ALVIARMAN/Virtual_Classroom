@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:pdfx/pdfx.dart';
 
+import '../../../../widgets/header_gradient.dart';
 import '../services/classroom_file_service.dart';
 import '../widgets/classroom_error_view.dart' show ClassroomErrorView, showClassroomErrorSnackBar;
 
@@ -83,6 +84,7 @@ class _FilePreviewScreenState extends State<FilePreviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.fileName, overflow: TextOverflow.ellipsis),
+        flexibleSpace: const HeaderGradient(),
         actions: [
           IconButton(
             icon: const Icon(Icons.open_in_new),

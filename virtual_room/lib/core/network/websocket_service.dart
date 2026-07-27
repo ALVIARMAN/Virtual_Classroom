@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../config/app_config.dart';
+import '../notifications/notification_service.dart';
 import 'dio_client.dart';
 
 typedef WsEventHandler = void Function(Map<String, dynamic> event);
@@ -43,7 +44,12 @@ class WebSocketService {
       if (token == null || token.isEmpty) return;
 
       await disconnect();
-      final uri = Uri.parse('$wsStreamUrl?token=$token');
+      final uri = Uri.parse(wsStreamUrl).replace(
+        queryParameters: {
+          'ngrok-skip-browser-warning': 'true',
+          'token': token,
+        },
+      );
       _channel = WebSocketChannel.connect(uri);
       _subscription = _channel!.stream.listen(
         (data) {
@@ -54,6 +60,16 @@ class WebSocketService {
               handler(event);
             }
             if (eventName != null) {
+              if (eventName == 'notification') {
+                final notificationData = event['notification'] as Map<String, dynamic>?;
+                if (notificationData != null) {
+                  NotificationService.instance.showNotification(
+                    title: notificationData['title'] ?? 'New Notification',
+                    body: notificationData['body'] ?? '',
+                    payload: jsonEncode(notificationData),
+                  );
+                }
+              }
               for (final handler
                   in List<TypedWsEventHandler>.from(_typedHandlers[eventName] ?? [])) {
                 handler(eventName, event);
@@ -114,6 +130,34 @@ class WebSocketService {
       'action': 'mark_read',
       'conversation_id': int.tryParse(conversationId) ?? conversationId,
       'message_id': int.tryParse(messageId) ?? messageId,
+    });
+  }
+
+  void sendCallInvite({
+    required String conversationId,
+    required int meetingId,
+    String? callerId,
+    bool video = true,
+  }) {
+    send({
+      'action': 'call_invite',
+      'conversation_id': int.tryParse(conversationId) ?? conversationId,
+      'meeting_id': meetingId,
+      'caller_id': callerId,
+      'video': video,
+    });
+  }
+
+  void sendCallResponse({
+    required String conversationId,
+    required int meetingId,
+    required bool accepted,
+  }) {
+    send({
+      'action': 'call_response',
+      'conversation_id': int.tryParse(conversationId) ?? conversationId,
+      'meeting_id': meetingId,
+      'accepted': accepted,
     });
   }
 

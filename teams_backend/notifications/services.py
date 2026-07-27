@@ -4,6 +4,7 @@ from django.core.mail import send_mail
 
 from enrollments.models import Enrollment
 from notifications.models import Notification
+from notifications.utils import send_fcm_notification
 
 
 def _dispatch_notification(user, title, body, ntype, relative_link=''):
@@ -21,6 +22,7 @@ def _dispatch_notification(user, title, body, ntype, relative_link=''):
         'type': ntype,
         'relative_link': relative_link,
     }
+    # Dispatch via WebSocket
     try:
         channel_layer = get_channel_layer()
         async_to_sync(channel_layer.group_send)(
@@ -32,6 +34,11 @@ def _dispatch_notification(user, title, body, ntype, relative_link=''):
         )
     except Exception:
         pass
+
+    # Dispatch via FCM
+    send_fcm_notification(user, title, body, data=payload)
+
+    # Dispatch via Email
     send_mail(
         subject=title,
         message=body,
@@ -102,7 +109,7 @@ def notify_submission_received(submission):
             'Submission Received',
             f'{submission.student.full_name} submitted {submission.assignment.title}.',
             Notification.NotificationType.SUBMISSION_RECEIVED,
-            f'/classrooms/{submission.assignment.classroom_id}/assignments/{submission.assignment_id}',
+            f'/classrooms/{submission.assignment.classroom_id}/assignments/{submission.assignment_id}/submissions/{submission.id}/',
         )
 
 

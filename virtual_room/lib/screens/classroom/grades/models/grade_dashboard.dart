@@ -82,6 +82,24 @@ class PendingGradeItem {
       );
 }
 
+class StudentMark {
+  const StudentMark({
+    required this.studentName,
+    required this.points,
+    required this.percentage,
+  });
+
+  final String studentName;
+  final double points;
+  final double percentage;
+
+  factory StudentMark.fromJson(Map<String, dynamic> json) => StudentMark(
+        studentName: json['student_name'] ?? '',
+        points: json['points'] is num ? (json['points'] as num).toDouble() : 0,
+        percentage: json['percentage'] is num ? (json['percentage'] as num).toDouble() : 0,
+      );
+}
+
 class AssignmentStats {
   const AssignmentStats({
     required this.assignmentId,
@@ -91,6 +109,7 @@ class AssignmentStats {
     required this.averagePercentage,
     required this.high,
     required this.low,
+    required this.studentMarks,
   });
 
   final String assignmentId;
@@ -100,6 +119,7 @@ class AssignmentStats {
   final double averagePercentage;
   final int? high;
   final int? low;
+  final List<StudentMark> studentMarks;
 
   factory AssignmentStats.fromJson(Map<String, dynamic> json) => AssignmentStats(
         assignmentId: json['assignment_id'].toString(),
@@ -111,6 +131,9 @@ class AssignmentStats {
             : 0,
         high: json['high'] is int ? json['high'] as int : null,
         low: json['low'] is int ? json['low'] as int : null,
+        studentMarks: (json['student_marks'] as List? ?? [])
+            .map((e) => StudentMark.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
       );
 }
 

@@ -21,15 +21,11 @@ def _percentage(points, max_points):
 
 
 def _distribution_bucket(percentage):
-    if percentage < 60:
-        return '0-59'
-    if percentage < 70:
-        return '60-69'
-    if percentage < 80:
-        return '70-79'
-    if percentage < 90:
-        return '80-89'
-    return '90-100'
+    if percentage >= 100:
+        return '90-100'
+    lower = int(percentage // 10) * 10
+    upper = lower + 10
+    return f'{lower}-{upper}'
 
 
 class ClassroomGradeStatsView(APIView):
@@ -103,7 +99,10 @@ class ClassroomGradeDashboardView(APIView):
 
         distribution = [
             {'bucket': bucket, 'count': distribution_counts.get(bucket, 0)}
-            for bucket in ('0-59', '60-69', '70-79', '80-89', '90-100')
+            for bucket in (
+                '0-10', '10-20', '20-30', '30-40', '40-50',
+                '50-60', '60-70', '70-80', '80-90', '90-100'
+            )
         ]
 
         # Missing submissions
@@ -135,6 +134,10 @@ class ClassroomGradeDashboardView(APIView):
                     })
 
         # Calculate per-assignment statistics
+        submissions_by_assignment = defaultdict(list)
+        for sub in published_submissions:
+            submissions_by_assignment[sub.assignment_id].append(sub)
+
         assignment_averages = (
             published_submissions.values('assignment_id', 'assignment__title')
             .annotate(
@@ -151,18 +154,29 @@ class ClassroomGradeDashboardView(APIView):
         valid_assignments = 0
 
         for row in assignment_averages:
+            aid = row['assignment_id']
             avg_pts = row['average']
             max_pts = row['max_points']
             pct = _percentage(avg_pts, max_pts)
 
+            student_marks = [
+                {
+                    'student_name': s.student.full_name,
+                    'points': s.points_awarded,
+                    'percentage': _percentage(s.points_awarded, s.assignment.max_points)
+                }
+                for s in sorted(submissions_by_assignment[aid], key=lambda x: x.student.full_name)
+            ]
+
             per_assignment.append({
-                'assignment_id': row['assignment_id'],
+                'assignment_id': aid,
                 'assignment_title': row['assignment__title'],
                 'average': round(avg_pts, 1) if avg_pts is not None else None,
                 'max_points': max_pts,
                 'average_percentage': pct,
                 'high': row['high'],
                 'low': row['low'],
+                'student_marks': student_marks,
             })
 
             if pct is not None:

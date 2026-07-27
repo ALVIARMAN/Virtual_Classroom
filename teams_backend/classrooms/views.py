@@ -40,7 +40,7 @@ class ClassroomListCreateView(generics.ListCreateAPIView):
         return Response(output.data, status=status.HTTP_201_CREATED)
 
 
-class ClassroomDetailView(generics.RetrieveUpdateAPIView):
+class ClassroomDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_serializer_class(self):
@@ -54,9 +54,15 @@ class ClassroomDetailView(generics.RetrieveUpdateAPIView):
     def perform_update(self, serializer):
         classroom = self.get_object()
         if not is_classroom_teacher(self.request.user, classroom):
-            from rest_framework.exceptions import NotFound
-            raise NotFound()
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only teachers can modify the classroom.")
         serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.created_by_id != self.request.user.id:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("Only the classroom creator can delete it.")
+        instance.delete()
 
 
 class JoinClassroomView(APIView):

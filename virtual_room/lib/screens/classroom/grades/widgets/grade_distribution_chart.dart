@@ -38,18 +38,40 @@ class GradeDistributionChart extends StatelessWidget {
                 getTitlesWidget: (value, meta) {
                   final index = value.toInt();
                   if (index < 0 || index >= distribution.length) return const SizedBox.shrink();
+                  // For 10 buckets, we might want to skip some labels if it's too crowded, 
+                  // but let's try showing all first.
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(distribution[index].bucket, style: const TextStyle(fontSize: 10)),
+                    child: Transform.rotate(
+                      angle: -0.5,
+                      child: Text(
+                        distribution[index].bucket,
+                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                      ),
+                    ),
                   );
                 },
               ),
             ),
-            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28)),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 30,
+                getTitlesWidget: (value, meta) {
+                  if (value % 1 != 0) return const SizedBox.shrink();
+                  return Text(
+                    value.toInt().toString(),
+                    style: const TextStyle(fontSize: 10),
+                    textAlign: TextAlign.center,
+                  );
+                },
+              ),
+            ),
             rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           ),
           borderData: FlBorderData(show: false),
+          gridData: const FlGridData(show: true, drawVerticalLine: false),
           barGroups: [
             for (var i = 0; i < distribution.length; i++)
               BarChartGroupData(
@@ -58,8 +80,8 @@ class GradeDistributionChart extends StatelessWidget {
                   BarChartRodData(
                     toY: distribution[i].count.toDouble(),
                     color: colors[i % colors.length],
-                    width: 20,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                    width: 16,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                   ),
                 ],
               ),

@@ -1,8 +1,10 @@
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.core.cache import cache
 
 from chat.models import ConversationMember
 from chat.serializers import MessageSerializer
+from notifications.utils import send_fcm_notification
 
 
 def broadcast_new_message(message, request=None):
@@ -21,7 +23,23 @@ def broadcast_new_message(message, request=None):
     ).values_list('user_id', flat=True)
 
     for uid in member_ids:
+        # 1. Send via WebSocket
         async_to_sync(channel_layer.group_send)(
             f'user_{uid}',
             {'type': 'stream.event', 'payload': payload},
         )
+
+        # 2. Send via FCM if offline (and not the sender)
+        if uid != message.sender_id:
+            is_online = cache.get(f'presence:{uid}') == 'ONLINE'
+            if not is_online:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                user = User.objects.filter(id=uid).first()
+                if user:
+                    send_fcm_notification(
+                        user,
+                        title=f"New message from {message.sender.full_name}",
+                        body=message.content[:100] if message.type == 'TEXT' else f"Sent an {message.type.lower()}",
+                        data=payload
+                    )

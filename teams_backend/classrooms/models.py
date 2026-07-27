@@ -11,7 +11,6 @@ class Classroom(TimestampedModel):
         ARCHIVED = 'ARCHIVED', 'Archived'
 
     name = models.CharField(max_length=150)
-    description = models.TextField(blank=True, default='')
     code = models.CharField(max_length=10, unique=True, db_index=True)
     status = models.CharField(
         max_length=20,
