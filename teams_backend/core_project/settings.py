@@ -141,7 +141,7 @@ if USE_S3:
     AWS_S3_FILE_OVERWRITE = False
     AWS_QUERYSTRING_AUTH = False
     
-    # Force Django to use the Supabase Public URL for file links
+    # Use the main project domain for public object access
     AWS_S3_CUSTOM_DOMAIN = f'brtxqiqjxexwbhtgwktk.supabase.co/storage/v1/object/public/{AWS_STORAGE_BUCKET_NAME}'
     
     DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
