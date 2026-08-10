@@ -20,4 +20,4 @@ flake8>=7.0,<8.0
 gunicorn>=22.0,<23.0
 livekit-api
 firebase-admin>=6.5.0
-PyJWT>=2.8.0,<3.0
+PyJWT[crypto]>=2.8.0,<3.0
