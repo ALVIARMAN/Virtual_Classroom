@@ -14,6 +14,7 @@ from accounts.serializers import (
     UserProfileUpdateSerializer,
     UserSerializer,
 )
+from accounts.supabase_auth import verify_supabase_token
 from common.scoping import scope_collaborators
 from organizations.models import Organization
 
@@ -120,3 +121,48 @@ class UserSearchView(APIView):
             )
         users = qs[:30]
         return Response(UserSerializer(users, many=True).data)
+
+
+class SupabaseGoogleLoginView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        token = request.data.get('access_token')
+        if not token:
+            return Response(
+                {'detail': 'Access token is required.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            payload = verify_supabase_token(token)
+            email = payload.get('email')
+            if not email:
+                return Response(
+                    {'detail': 'Token payload missing email.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Find or create user
+            user, created = User.objects.get_or_create(
+                email=email,
+                defaults={
+                    'username': email.split('@')[0],
+                    'first_name': payload.get('user_metadata', {}).get('full_name', ''),
+                }
+            )
+
+            # Return Django standard JWTs
+            refresh = RefreshToken.for_user(user)
+            return Response({
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+                'user': UserSerializer(user).data,
+                'created': created
+            })
+
+        except Exception as e:
+            return Response(
+                {'detail': str(e)},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )

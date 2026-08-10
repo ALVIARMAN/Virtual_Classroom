@@ -281,3 +281,6 @@ LOGGING = {
 # Firebase Configuration
 FIREBASE_CREDENTIALS_PATH = os.path.join(BASE_DIR, 'core_project', 'firebase-credentials.json')
 FIREBASE_APP_NAME = 'virtual-classroom'
+
+# Supabase Authentication
+SUPABASE_JWT_SECRET = env('SUPABASE_JWT_SECRET', default='')
