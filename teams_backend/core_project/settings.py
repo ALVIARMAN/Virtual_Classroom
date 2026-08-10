@@ -132,11 +132,11 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 USE_S3 = env.bool('USE_S3', default=False)
 
 if USE_S3:
-    AWS_ACCESS_KEY_ID = env('AWS_ACCESS_KEY_ID')
-    AWS_SECRET_ACCESS_KEY = env('AWS_SECRET_ACCESS_KEY')
-    AWS_STORAGE_BUCKET_NAME = env('AWS_STORAGE_BUCKET_NAME')
-    AWS_S3_ENDPOINT_URL = env('AWS_S3_ENDPOINT_URL')
-    AWS_S3_REGION_NAME = env('AWS_S3_REGION_NAME', default='us-east-1')
+    AWS_ACCESS_KEY_ID = env('cd9c6fcff6254155b8d98a3ee9cfb48b')
+    AWS_SECRET_ACCESS_KEY = env('63d08beb4d842e5befc709e3831010fc2e9dcddc8a6c6d0d4af15c20874eb1e5')
+    AWS_STORAGE_BUCKET_NAME = env('media')
+    AWS_S3_ENDPOINT_URL = env('https://brtxqiqjxexwbhtgwktk.storage.supabase.co/storage/v1/s3')
+    AWS_S3_REGION_NAME = env('ap-northeast-1', default='us-east-1')
     AWS_DEFAULT_ACL = None
     AWS_S3_FILE_OVERWRITE = False
     AWS_QUERYSTRING_AUTH = False
