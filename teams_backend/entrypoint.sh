@@ -16,8 +16,11 @@ done
 echo "Redis started"
 
 # Run migrations
+echo "Ensuring migrations are detected..."
+python manage.py makemigrations --noinput
+
 echo "Running migrations..."
-python manage.py migrate
+python manage.py migrate --noinput
 
 # Execute the passed command
 exec "$@"
