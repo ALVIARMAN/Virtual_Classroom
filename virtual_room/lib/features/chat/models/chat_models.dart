@@ -7,6 +7,10 @@ class ChatMessage {
   final String type;
   final String fileName;
   final String fileUrl;
+  final bool isEdited;
+  final bool isDeleted;
+  final Map<String, int> reactions;
+  final List<String> myReactions;
   final DateTime? createdAt;
 
   ChatMessage({
@@ -18,6 +22,10 @@ class ChatMessage {
     this.type = 'TEXT',
     this.fileName = '',
     this.fileUrl = '',
+    this.isEdited = false,
+    this.isDeleted = false,
+    this.reactions = const {},
+    this.myReactions = const [],
     required this.createdAt,
   });
 
@@ -27,22 +35,57 @@ class ChatMessage {
   bool get hasAttachment => fileUrl.isNotEmpty;
 
   String get listPreview {
+    if (isDeleted) return '🚫 This message was deleted';
     if (isImage) return '📷 Photo';
     if (isFile) return '📎 ${fileName.isNotEmpty ? fileName : 'File'}';
     return content;
   }
 
-  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
-        id: json['id'].toString(),
-        conversationId: json['conversation'].toString(),
-        senderId: json['sender'].toString(),
-        senderName: json['sender_name'] ?? '',
-        content: json['content'] ?? '',
-        type: json['type'] ?? 'TEXT',
-        fileName: json['file_name'] ?? '',
-        fileUrl: json['file_url'] ?? '',
-        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
-      );
+  factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    final reactionsData = json['reactions'] as Map<String, dynamic>? ?? {};
+    final summary = reactionsData['summary'] as Map<String, dynamic>? ?? {};
+    final userReactions = (reactionsData['user_reactions'] as List?)?.map((e) => e.toString()).toList() ?? [];
+
+    return ChatMessage(
+      id: json['id'].toString(),
+      conversationId: json['conversation'].toString(),
+      senderId: json['sender'].toString(),
+      senderName: json['sender_name'] ?? '',
+      content: json['content'] ?? '',
+      type: json['type'] ?? 'TEXT',
+      fileName: json['file_name'] ?? '',
+      fileUrl: json['file_url'] ?? '',
+      isEdited: json['is_edited'] ?? false,
+      isDeleted: json['is_deleted'] ?? false,
+      reactions: summary.map((key, value) => MapEntry(key, value as int)),
+      myReactions: userReactions,
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
+    );
+  }
+
+  ChatMessage copyWith({
+    String? content,
+    bool? isEdited,
+    bool? isDeleted,
+    Map<String, int>? reactions,
+    List<String>? myReactions,
+  }) {
+    return ChatMessage(
+      id: id,
+      conversationId: conversationId,
+      senderId: senderId,
+      senderName: senderName,
+      content: content ?? this.content,
+      type: type,
+      fileName: fileName,
+      fileUrl: fileUrl,
+      isEdited: isEdited ?? this.isEdited,
+      isDeleted: isDeleted ?? this.isDeleted,
+      reactions: reactions ?? this.reactions,
+      myReactions: myReactions ?? this.myReactions,
+      createdAt: createdAt,
+    );
+  }
 }
 
 class Conversation {

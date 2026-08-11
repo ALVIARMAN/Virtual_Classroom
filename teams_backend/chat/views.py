@@ -1,17 +1,23 @@
 import os
 
+from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Max
 from rest_framework import generics, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from chat.broadcast import broadcast_new_message
-from chat.models import Conversation, ConversationMember, Message
+from chat.broadcast import (
+    broadcast_new_message,
+    broadcast_message_update,
+    broadcast_message_delete,
+    broadcast_reaction_change,
+)
+from chat.models import Conversation, ConversationMember, Message, MessageReaction
 from chat.serializers import (
     ConversationCreateSerializer,
     ConversationSerializer,
@@ -186,3 +192,59 @@ class ConversationMessageListCreateView(generics.ListCreateAPIView):
             from rest_framework.exceptions import NotFound
             raise NotFound()
         return Conversation.objects.get(pk=conv_id)
+
+
+class MessageUpdateDeleteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        message = get_object_or_404(Message, pk=pk)
+        if message.sender != request.user:
+            raise PermissionDenied("You can only edit your own messages.")
+        if message.is_deleted:
+            return Response({'detail': 'Cannot edit a deleted message.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        content = request.data.get('content', '').strip()
+        if not content:
+            return Response({'detail': 'Content is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        message.content = content
+        message.is_edited = True
+        message.save()
+
+        broadcast_message_update(message, request=request)
+        return Response(MessageSerializer(message, context={'request': request}).data)
+
+    def delete(self, request, pk):
+        message = get_object_or_404(Message, pk=pk)
+        if message.sender != request.user:
+            raise PermissionDenied("You can only delete your own messages.")
+
+        message.is_deleted = True
+        message.save()
+
+        broadcast_message_delete(message)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MessageReactionToggleView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        message = get_object_or_404(Message, pk=pk)
+        emoji = request.data.get('emoji', '').strip()
+        if not emoji:
+            return Response({'detail': 'Emoji is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Check if user can access the conversation
+        if not ConversationMember.objects.filter(conversation=message.conversation, user=request.user).exists():
+            raise PermissionDenied()
+
+        reaction = MessageReaction.objects.filter(message=message, user=request.user, emoji=emoji).first()
+        if reaction:
+            reaction.delete()
+        else:
+            MessageReaction.objects.create(message=message, user=request.user, emoji=emoji)
+
+        broadcast_reaction_change(message, request=request)
+        return Response(MessageSerializer(message, context={'request': request}).data)

@@ -9,6 +9,7 @@ import '../../models/user.dart';
 import '../../widgets/header_gradient.dart';
 import '../../widgets/app_bar_action.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/virtual_class_avatar.dart';
 import '../../widgets/virtual_class_card.dart';
 import '../auth/login_screen.dart';
@@ -60,8 +61,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _logout(BuildContext context) async {
+    // Sign out from both Django and Supabase
+    await AuthService().signOut();
     await api.logout();
-    await WebSocketService.instance.disconnect();
+    
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,

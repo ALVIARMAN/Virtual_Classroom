@@ -7,6 +7,7 @@ from chat.models import Conversation, Message
 class MessageSerializer(serializers.ModelSerializer):
     sender_name = serializers.CharField(source='sender.full_name', read_only=True)
     file_url = serializers.SerializerMethodField()
+    reactions = serializers.SerializerMethodField()
 
     class Meta:
         model = Message
@@ -19,11 +20,19 @@ class MessageSerializer(serializers.ModelSerializer):
             'type',
             'file_name',
             'file_url',
+            'is_edited',
+            'is_deleted',
+            'reactions',
             'created_at',
         )
-        read_only_fields = ('id', 'conversation', 'sender', 'created_at', 'file_name', 'file_url')
+        read_only_fields = (
+            'id', 'conversation', 'sender', 'created_at', 
+            'file_name', 'file_url', 'is_edited', 'is_deleted', 'reactions'
+        )
 
     def get_file_url(self, obj):
+        if obj.is_deleted:
+            return ''
         url = obj.attachment_url
         if not url:
             return ''
@@ -31,6 +40,30 @@ class MessageSerializer(serializers.ModelSerializer):
         if request and url.startswith('/'):
             return request.build_absolute_uri(url)
         return url
+
+    def get_reactions(self, obj):
+        # Aggregate reactions
+        from django.db.models import Count
+        reactions = obj.reactions.values('emoji').annotate(count=Count('user'))
+        
+        # Check if current user has reacted
+        request = self.context.get('request')
+        user_reactions = []
+        if request and request.user.is_authenticated:
+            user_reactions = list(obj.reactions.filter(user=request.user).values_list('emoji', flat=True))
+            
+        return {
+            'summary': {r['emoji']: r['count'] for r in reactions},
+            'user_reactions': user_reactions
+        }
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if instance.is_deleted:
+            data['content'] = 'This message was deleted.'
+            data['file_name'] = ''
+            data['file_url'] = ''
+        return data
 
 
 class MessageCreateSerializer(serializers.Serializer):

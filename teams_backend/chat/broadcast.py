@@ -43,3 +43,55 @@ def broadcast_new_message(message, request=None):
                         body=message.content[:100] if message.type == 'TEXT' else f"Sent an {message.type.lower()}",
                         data=payload
                     )
+
+
+def broadcast_message_update(message, request=None):
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+
+    payload = {
+        'event': 'message_updated',
+        'conversation_id': message.conversation_id,
+        'message': MessageSerializer(message, context={'request': request} if request else {}).data,
+    }
+    _send_to_members(message.conversation_id, payload, channel_layer)
+
+
+def broadcast_message_delete(message):
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+
+    payload = {
+        'event': 'message_deleted',
+        'conversation_id': message.conversation_id,
+        'message_id': message.id,
+    }
+    _send_to_members(message.conversation_id, payload, channel_layer)
+
+
+def broadcast_reaction_change(message, request=None):
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+
+    payload = {
+        'event': 'reaction_changed',
+        'conversation_id': message.conversation_id,
+        'message_id': message.id,
+        'reactions': MessageSerializer(message, context={'request': request} if request else {}).data['reactions'],
+    }
+    _send_to_members(message.conversation_id, payload, channel_layer)
+
+
+def _send_to_members(conversation_id, payload, channel_layer):
+    member_ids = ConversationMember.objects.filter(
+        conversation_id=conversation_id,
+    ).values_list('user_id', flat=True)
+
+    for uid in member_ids:
+        async_to_sync(channel_layer.group_send)(
+            f'user_{uid}',
+            {'type': 'stream.event', 'payload': payload},
+        )

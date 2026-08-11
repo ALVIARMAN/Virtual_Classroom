@@ -13,6 +13,7 @@ import '../meeting/incoming_call_screen.dart';
 import '../../core/navigation/navigation_service.dart';
 import '../../core/network/websocket_service.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -201,8 +202,10 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _logout(BuildContext context) async {
+    // Sign out from both Django and Supabase
+    await AuthService().signOut();
     await ApiService().logout();
-    await WebSocketService.instance.disconnect();
+    
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,

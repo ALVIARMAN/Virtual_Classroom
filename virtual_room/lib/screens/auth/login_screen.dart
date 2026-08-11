@@ -33,7 +33,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void _setupSupabaseListener() {
     supabase.Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
       final session = data.session;
-      if (session != null && session.accessToken != null) {
+      final event = data.event;
+
+      // Only proceed if it's a fresh sign-in event.
+      // Ignore initial_session because AuthGate handles that.
+      if (event == supabase.AuthChangeEvent.signedIn && session != null) {
         if (!isLoading) {
           setState(() => isLoading = true);
           try {

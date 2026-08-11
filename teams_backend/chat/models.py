@@ -86,6 +86,8 @@ class Message(TimestampedModel):
     file = models.FileField(upload_to=message_upload_path, null=True, blank=True)
     file_name = models.CharField(max_length=255, blank=True, default='')
     file_url = models.URLField(max_length=500, blank=True, default='')
+    is_edited = models.BooleanField(default=False)
+    is_deleted = models.BooleanField(default=False)
 
     @property
     def attachment_url(self):
@@ -97,3 +99,21 @@ class Message(TimestampedModel):
         indexes = [
             models.Index(fields=['conversation', '-created_at']),
         ]
+
+
+class MessageReaction(models.Model):
+    message = models.ForeignKey(
+        Message,
+        on_delete=models.CASCADE,
+        related_name='reactions',
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='message_reactions',
+    )
+    emoji = models.CharField(max_length=20)  # Stores the emoji character
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('message', 'user', 'emoji')

@@ -46,11 +46,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String typingText = '';
   String conversationFilter = '';
 
+  ChatMessage? editingMessage;
+
   @override
   void initState() {
     super.initState();
     WebSocketService.instance.connect();
     WebSocketService.instance.addEventListener('new_message', _onWsEvent);
+    WebSocketService.instance.addEventListener('message_updated', _onWsEvent);
+    WebSocketService.instance.addEventListener('message_deleted', _onWsEvent);
+    WebSocketService.instance.addEventListener('reaction_changed', _onWsEvent);
     WebSocketService.instance.addEventListener('user_typing', _onWsEvent);
     WebSocketService.instance.addEventListener('call_response', _onWsEvent);
     conversationSearchCtrl.addListener(() {
@@ -93,6 +98,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _onWsEvent(String event, Map<String, dynamic> payload) {
     if (!mounted) return;
     final conversationId = payload['conversation_id']?.toString();
+    
     if (event == 'new_message' && payload['message'] is Map) {
       final message = ChatMessage.fromJson(
         Map<String, dynamic>.from(payload['message'] as Map),
@@ -104,6 +110,57 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _loadConversations();
       return;
     }
+
+    if (event == 'message_updated' && payload['message'] is Map) {
+      final message = ChatMessage.fromJson(
+        Map<String, dynamic>.from(payload['message'] as Map),
+      );
+      if (selected?.id == conversationId) {
+        setState(() {
+          final index = messages.indexWhere((m) => m.id == message.id);
+          if (index != -1) {
+            messages[index] = message;
+          }
+        });
+      }
+      _loadConversations();
+      return;
+    }
+
+    if (event == 'message_deleted') {
+      final messageId = payload['message_id'].toString();
+      if (selected?.id == conversationId) {
+        setState(() {
+          final index = messages.indexWhere((m) => m.id == messageId);
+          if (index != -1) {
+            messages[index] = messages[index].copyWith(isDeleted: true);
+          }
+        });
+      }
+      _loadConversations();
+      return;
+    }
+
+    if (event == 'reaction_changed') {
+      final messageId = payload['message_id'].toString();
+      final reactionsData = payload['reactions'] as Map<String, dynamic>? ?? {};
+      final summary = reactionsData['summary'] as Map<String, dynamic>? ?? {};
+      final userReactions = (reactionsData['user_reactions'] as List?)?.map((e) => e.toString()).toList() ?? [];
+
+      if (selected?.id == conversationId) {
+        setState(() {
+          final index = messages.indexWhere((m) => m.id == messageId);
+          if (index != -1) {
+            messages[index] = messages[index].copyWith(
+              reactions: summary.map((key, value) => MapEntry(key, value as int)),
+              myReactions: userReactions,
+            );
+          }
+        });
+      }
+      return;
+    }
+
     if (selected == null || conversationId != selected!.id) return;
     if (event == 'user_typing') {
       final isTyping = payload['is_typing'] == true;
@@ -257,6 +314,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (conversation == null || sending || uploading) return;
     if (file == null && content.isEmpty) return;
 
+    if (editingMessage != null) {
+      await _saveEdit();
+      return;
+    }
+
     if (file == null) messageCtrl.clear();
     setState(() => file == null ? sending = true : uploading = true);
 
@@ -279,6 +341,60 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           uploading = false;
         });
       }
+    }
+  }
+
+  Future<void> _saveEdit() async {
+    final msg = editingMessage;
+    final content = messageCtrl.text.trim();
+    if (msg == null || content.isEmpty) return;
+
+    setState(() => sending = true);
+    try {
+      final updated = await chatRepo.editMessage(msg.id, content);
+      setState(() {
+        final index = messages.indexWhere((m) => m.id == msg.id);
+        if (index != -1) messages[index] = updated;
+        editingMessage = null;
+        messageCtrl.clear();
+      });
+    } catch (e) {
+      _showError(e);
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  void _startEditing(ChatMessage message) {
+    setState(() {
+      editingMessage = message;
+      messageCtrl.text = message.content;
+    });
+  }
+
+  Future<void> _deleteMessage(ChatMessage message) async {
+    try {
+      await chatRepo.deleteMessage(message.id);
+      setState(() {
+        final index = messages.indexWhere((m) => m.id == message.id);
+        if (index != -1) {
+          messages[index] = messages[index].copyWith(isDeleted: true);
+        }
+      });
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _react(ChatMessage message, String emoji) async {
+    try {
+      final updated = await chatRepo.toggleReaction(message.id, emoji);
+      setState(() {
+        final index = messages.indexWhere((m) => m.id == message.id);
+        if (index != -1) messages[index] = updated;
+      });
+    } catch (e) {
+      _showError(e);
     }
   }
 
@@ -710,6 +826,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                     message: message,
                                     isMe: isMe,
                                     showSenderName: !isMe && conversation.type == 'GROUP',
+                                    onEdit: () => _startEditing(message),
+                                    onDelete: () => _deleteMessage(message),
+                                    onReact: (emoji) => _react(message, emoji),
                                   ),
                                 ),
                               ),
@@ -723,6 +842,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           LinearProgressIndicator(
             minHeight: 2,
             backgroundColor: theme.colorScheme.surfaceContainerLow,
+          ),
+        if (editingMessage != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+            child: Row(
+              children: [
+                const Icon(Icons.edit, size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Editing: ${editingMessage!.content}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 16),
+                  onPressed: () => setState(() {
+                    editingMessage = null;
+                    messageCtrl.clear();
+                  }),
+                ),
+              ],
+            ),
           ),
         Padding(
           padding: EdgeInsets.fromLTRB(

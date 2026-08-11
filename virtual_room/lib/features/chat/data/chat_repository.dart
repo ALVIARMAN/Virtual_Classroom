@@ -76,6 +76,36 @@ class ChatRepository {
     }
   }
 
+  Future<ChatMessage> editMessage(String messageId, String newContent) async {
+    try {
+      final res = await _dio.patch('/chat/messages/$messageId/', data: {
+        'content': newContent.trim(),
+      });
+      return ChatMessage.fromJson(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteMessage(String messageId) async {
+    try {
+      await _dio.delete('/chat/messages/$messageId/');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<ChatMessage> toggleReaction(String messageId, String emoji) async {
+    try {
+      final res = await _dio.post('/chat/messages/$messageId/react/', data: {
+        'emoji': emoji,
+      });
+      return ChatMessage.fromJson(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   List<dynamic> _unwrapList(dynamic data) {
     if (data is Map && data['results'] != null) {
       return List<dynamic>.from(data['results'] as List);
