@@ -285,3 +285,4 @@ FIREBASE_APP_NAME = 'virtual-classroom'
 # Supabase Authentication
 SUPABASE_JWT_SECRET = env('SUPABASE_JWT_SECRET', default='')
 SUPABASE_URL = env('SUPABASE_URL', default='https://brtxqiqjxexwbhtgwktk.supabase.co')
+SUPABASE_ANON_KEY = env('SUPABASE_ANON_KEY', default='')

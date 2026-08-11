@@ -9,12 +9,20 @@ def verify_supabase_token(token):
     """
     supabase_url = getattr(settings, 'SUPABASE_URL', '').rstrip('/')
     jwt_secret = getattr(settings, 'SUPABASE_JWT_SECRET', '')
+    anon_key = getattr(settings, 'SUPABASE_ANON_KEY', '')
 
     # Try JWKS (Modern ECC) first if URL is available
     if supabase_url:
         try:
             jwks_url = f"{supabase_url}/auth/v1/jwks"
-            jwks_client = jwt.PyJWKClient(jwks_url)
+            
+            # Supabase requires the Anon Key even for JWKS access
+            headers = {
+                "apikey": anon_key,
+                "Authorization": f"Bearer {anon_key}"
+            } if anon_key else None
+
+            jwks_client = jwt.PyJWKClient(jwks_url, headers=headers)
             signing_key = jwks_client.get_signing_key_from_jwt(token)
 
             payload = jwt.decode(
