@@ -162,6 +162,11 @@ class SupabaseGoogleLoginView(APIView):
             })
 
         except Exception as e:
+            import traceback
+            # Log the specific error to the console (visible in Render logs)
+            print(f"Supabase Login Error: {str(e)}")
+            traceback.print_exc()
+            
             return Response(
                 {'detail': str(e)},
                 status=status.HTTP_401_UNAUTHORIZED,
