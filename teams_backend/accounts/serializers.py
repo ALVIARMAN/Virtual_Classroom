@@ -40,7 +40,12 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('full_name', 'avatar', 'username')
+        fields = ('full_name', 'avatar', 'username', 'role')
+
+    def validate_role(self, value):
+        if value not in PUBLIC_SIGNUP_ROLES:
+            raise serializers.ValidationError("Invalid role selected.")
+        return value
 
     def update(self, instance, validated_data):
         full_name = validated_data.pop('full_name', None)
