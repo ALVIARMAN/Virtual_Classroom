@@ -4,19 +4,18 @@ from rest_framework.exceptions import AuthenticationFailed
 
 def verify_supabase_token(token):
     """
-    Verifies a JWT token issued by Supabase using either JWKS (Public Keys)
-    or the Legacy JWT Secret (HS256).
+    Verifies a JWT token issued by Supabase using the specified JWKS URL
+    or the Legacy JWT Secret.
     """
-    supabase_url = getattr(settings, 'SUPABASE_URL', '').rstrip('/')
-    jwt_secret = getattr(settings, 'SUPABASE_JWT_SECRET', '')
+    jwks_url = getattr(settings, 'SUPABASE_JWKS_URL', '')
     anon_key = getattr(settings, 'SUPABASE_ANON_KEY', '')
+    jwt_secret = getattr(settings, 'SUPABASE_JWT_SECRET', '')
 
-    # Try JWKS (Modern ECC) first if URL is available
-    if supabase_url:
+    # 1. Try JWKS (The primary method)
+    if jwks_url:
         try:
-            jwks_url = f"{supabase_url}/auth/v1/jwks"
+            print(f"Supabase Auth: Fetching keys from {jwks_url}")
             
-            # Supabase requires the Anon Key even for JWKS access
             headers = {
                 "apikey": anon_key,
                 "Authorization": f"Bearer {anon_key}"
@@ -31,12 +30,12 @@ def verify_supabase_token(token):
                 algorithms=["RS256", "ES256", "HS256"],
                 options={"verify_aud": False}
             )
-            print("Supabase Auth: Verified using JWKS")
+            print("Supabase Auth: Successfully verified using JWKS")
             return payload
         except Exception as e:
             print(f"Supabase Auth: JWKS verification failed: {str(e)}")
 
-    # Fallback to Legacy HS256 Secret
+    # 2. Final Fallback to Legacy HS256 Secret
     if jwt_secret:
         try:
             payload = jwt.decode(
@@ -49,6 +48,5 @@ def verify_supabase_token(token):
             return payload
         except Exception as e:
             print(f"Supabase Auth: Legacy Secret verification failed: {str(e)}")
-            raise AuthenticationFailed(f"Legacy Secret verification failed: {str(e)}")
 
-    raise AuthenticationFailed("Token verification failed. No valid keys available or configured.")
+    raise AuthenticationFailed("Supabase token verification failed. No valid verification method succeeded.")

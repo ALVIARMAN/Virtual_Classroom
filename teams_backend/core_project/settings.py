@@ -283,6 +283,8 @@ FIREBASE_CREDENTIALS_PATH = os.path.join(BASE_DIR, 'core_project', 'firebase-cre
 FIREBASE_APP_NAME = 'virtual-classroom'
 
 # Supabase Authentication
-SUPABASE_JWT_SECRET = env('SUPABASE_JWT_SECRET', default='')
 SUPABASE_URL = env('SUPABASE_URL', default='https://brtxqiqjxexwbhtgwktk.supabase.co')
 SUPABASE_ANON_KEY = env('SUPABASE_ANON_KEY', default='')
+SUPABASE_JWKS_URL = env('SUPABASE_JWKS_URL', default=f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json")
+# Keep Legacy Secret as final backup
+SUPABASE_JWT_SECRET = env('SUPABASE_JWT_SECRET', default='')
