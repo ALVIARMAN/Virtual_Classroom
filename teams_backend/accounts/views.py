@@ -15,7 +15,6 @@ from accounts.serializers import (
     UserSerializer,
 )
 from accounts.supabase_auth import verify_supabase_token
-from common.scoping import scope_collaborators
 from organizations.models import Organization
 
 User = get_user_model()
@@ -111,7 +110,8 @@ class UserSearchView(APIView):
 
     def get(self, request):
         query = request.query_params.get('q', '').strip()
-        qs = scope_collaborators(request.user).order_by('first_name', 'last_name')
+        # Changed to search all active users as requested
+        qs = User.objects.filter(is_active=True).exclude(pk=request.user.pk).order_by('first_name', 'last_name')
         if query:
             qs = qs.filter(
                 Q(first_name__icontains=query)
