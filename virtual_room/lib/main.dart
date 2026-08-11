@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:virtual_room/screens/home/main_screen.dart';
 
 import 'core/style/virtual_class_theme.dart';
@@ -12,6 +13,7 @@ import 'core/notifications/background_service.dart';
 import 'core/notifications/fcm_manager.dart';
 import 'core/navigation/navigation_service.dart';
 import 'core/config/firebase_options.dart';
+import 'core/config/app_config.dart';
 import 'services/api_service.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/home_screen.dart';
@@ -19,6 +21,12 @@ import 'screens/home/home_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
+  // Initialize Supabase
+  await Supabase.initialize(
+    url: supabaseUrl,
+    anonKey: supabaseAnonKey,
+  );
+
   // Initialize Firebase
   try {
     if (kIsWeb) {

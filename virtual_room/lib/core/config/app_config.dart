@@ -2,7 +2,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:io' show Platform;
 
 /// ======================================================
-/// NGROK SERVERS
+/// PRODUCTION SERVERS (RENDER)
+/// ======================================================
+
+const String renderHost = 'https://virtual-classroom-backend-ripw.onrender.com';
+
+/// ======================================================
+/// NGROK SERVERS (FOR DEV)
 /// ======================================================
 
 const String ngrokServer1 =
@@ -11,19 +17,18 @@ const String ngrokServer1 =
 const String ngrokServer2 =
     'https://phony-multiple-manned.ngrok-free.dev';
 
-/// Change this line to switch servers
-const String ngrokHost = ngrokServer2;
+/// Switch this to renderHost for production
+const String activeHost = renderHost;
 
 /// ======================================================
 /// API CONFIG
 /// ======================================================
 
 String get apiHost {
-  // Ensure ngrok always uses https to avoid redirects during CORS preflight
-  if (ngrokHost.contains('ngrok') && ngrokHost.startsWith('http://')) {
-    return ngrokHost.replaceFirst('http://', 'https://');
+  if (activeHost.contains('ngrok') && activeHost.startsWith('http://')) {
+    return activeHost.replaceFirst('http://', 'https://');
   }
-  return ngrokHost;
+  return activeHost;
 }
 
 String get apiBaseUrl => '$apiHost/api/v1';
@@ -44,6 +49,13 @@ String get liveKitUrl {
   // LiveKit Cloud WSS URL (No more local tunnels needed!)
   return 'wss://virtualclassroom-h5abesn6.livekit.cloud';
 }
+
+/// ======================================================
+/// SUPABASE AUTH CONFIG
+/// ======================================================
+
+const String supabaseUrl = 'https://brtxqiqjxexwbhtgwktk.supabase.co';
+const String supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJydHhxaXFqeGV4d2JodGd3a3RrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzNzg3NjgsImV4cCI6MjEwMTk1NDc2OH0.mycOpBRipQC9Sb3GRhGJ96MCtBFl6Q4qnhq_9uFkXas';
 
 /// Extra headers required by ngrok free tier
 Map<String, String> get apiExtraHeaders {

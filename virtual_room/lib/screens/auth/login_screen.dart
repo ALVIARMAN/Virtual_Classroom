@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import '../../core/network/api_exception.dart';
 import '../../core/network/websocket_service.dart';
 import '../../core/notifications/fcm_manager.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_service.dart';
 import '../home/home_screen.dart';
 import '../../widgets/virtual_class_button.dart';
 import 'register_screen.dart';
@@ -19,7 +21,38 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailCtrl = TextEditingController();
   final passwordCtrl = TextEditingController();
   final api = ApiService();
+  final authService = AuthService();
   bool isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupSupabaseListener();
+  }
+
+  void _setupSupabaseListener() {
+    supabase.Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+      final session = data.session;
+      if (session != null && session.accessToken != null) {
+        if (!isLoading) {
+          setState(() => isLoading = true);
+          try {
+            await authService.handleAuthCallback(session.accessToken!);
+            if (mounted) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const HomeScreen()),
+              );
+            }
+          } catch (e) {
+            _showError('Google login failed: $e');
+          } finally {
+            if (mounted) setState(() => isLoading = false);
+          }
+        }
+      }
+    });
+  }
 
   Future<void> _login() async {
     if (passwordCtrl.text.length < 8) {
@@ -133,6 +166,35 @@ class _LoginScreenState extends State<LoginScreen> {
                         text: 'Sign In',
                         onPressed: isLoading ? null : _login,
                         isLoading: isLoading,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Row(
+                      children: [
+                        Expanded(child: Divider()),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          child: Text('OR', style: TextStyle(color: Colors.grey)),
+                        ),
+                        Expanded(child: Divider()),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: Image.network(
+                          'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_\"G\"_Logo.svg/24px-Google_\"G\"_Logo.svg.png',
+                          height: 24,
+                        ),
+                        label: const Text('Sign in with Google'),
+                        onPressed: isLoading ? null : () => authService.signInWithGoogle(),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
