@@ -259,6 +259,75 @@ class ChatMessageBubble extends StatelessWidget {
   }
 }
 
+class _ReactionsDisplay extends StatelessWidget {
+  const _ReactionsDisplay({
+    required this.reactions,
+    required this.myReactions,
+    this.onReact,
+    required this.isMe,
+  });
+
+  final Map<String, int> reactions;
+  final List<String> myReactions;
+  final Function(String)? onReact;
+  final bool isMe;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 2, bottom: 4),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        alignment: isMe ? WrapAlignment.end : WrapAlignment.start,
+        children: reactions.entries.map((entry) {
+          final emoji = entry.key;
+          final count = entry.value;
+          final hasReacted = myReactions.contains(emoji);
+
+          return InkWell(
+            onTap: () => onReact?.call(emoji),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: hasReacted
+                    ? Theme.of(context).colorScheme.primaryContainer
+                    : Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: hasReacted
+                      ? Theme.of(context).colorScheme.primary.withOpacity(0.5)
+                      : Colors.transparent,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(emoji, style: const TextStyle(fontSize: 12)),
+                  if (count > 1) ...[
+                    const SizedBox(width: 4),
+                    Text(
+                      count.toString(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: hasReacted
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
 class _ImageAttachment extends StatefulWidget {
   const _ImageAttachment({
     required this.fileUrl,

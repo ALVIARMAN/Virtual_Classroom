@@ -192,6 +192,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _changeRole() async {
+    final current = user;
+    if (current == null) return;
+
+    final selectedRole = await showDialog<String>(
+      context: context,
+      useRootNavigator: true,
+      builder: (context) => AlertDialog(
+        title: const Text('Change User Role'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('Student'),
+              leading: Radio<String>(
+                value: 'STUDENT',
+                groupValue: current.role,
+                onChanged: (val) => Navigator.of(context, rootNavigator: true).pop(val),
+              ),
+              onTap: () => Navigator.of(context, rootNavigator: true).pop('STUDENT'),
+            ),
+            ListTile(
+              title: const Text('Teacher'),
+              leading: Radio<String>(
+                value: 'TEACHER',
+                groupValue: current.role,
+                onChanged: (val) => Navigator.of(context, rootNavigator: true).pop(val),
+              ),
+              onTap: () => Navigator.of(context, rootNavigator: true).pop('TEACHER'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (selectedRole == null || selectedRole == current.role) return;
+
+    setState(() => loading = true);
+    try {
+      await api.updateMe(
+        fullName: current.fullName,
+        role: selectedRole,
+      );
+      await _load();
+    } catch (e) {
+      _showError(e);
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   void _showError(Object error) {
     final message = error is ApiException ? error.message : error.toString();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -320,6 +376,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           subtitle: const Text('Update your name and username'),
                           trailing: const Icon(Icons.chevron_right, size: 20),
                           onTap: _editProfile,
+                        ),
+                        const Divider(height: 1, indent: 56),
+                        ListTile(
+                          leading: const Icon(Icons.badge_outlined),
+                          title: const Text('User Role'),
+                          subtitle: Text('Current: ${current?.role ?? 'STUDENT'}'),
+                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          onTap: _changeRole,
                         ),
                         const Divider(height: 1, indent: 56),
                         ListTile(

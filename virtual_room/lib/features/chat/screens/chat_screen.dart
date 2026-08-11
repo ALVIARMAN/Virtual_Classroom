@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,6 +49,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   ChatMessage? editingMessage;
 
+  // New state for global user search
+  List<User> searchUsersResult = [];
+  bool searchingUsers = false;
+  Timer? _searchDebounce;
+
   @override
   void initState() {
     super.initState();
@@ -58,21 +64,84 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     WebSocketService.instance.addEventListener('reaction_changed', _onWsEvent);
     WebSocketService.instance.addEventListener('user_typing', _onWsEvent);
     WebSocketService.instance.addEventListener('call_response', _onWsEvent);
-    conversationSearchCtrl.addListener(() {
-      setState(() => conversationFilter = conversationSearchCtrl.text.trim().toLowerCase());
-    });
+    conversationSearchCtrl.addListener(_onSearchChanged);
     _load();
   }
 
   @override
   void dispose() {
     WebSocketService.instance.removeEventListener('new_message', _onWsEvent);
+    WebSocketService.instance.removeEventListener('message_updated', _onWsEvent);
+    WebSocketService.instance.removeEventListener('message_deleted', _onWsEvent);
+    WebSocketService.instance.removeEventListener('reaction_changed', _onWsEvent);
     WebSocketService.instance.removeEventListener('user_typing', _onWsEvent);
     WebSocketService.instance.removeEventListener('call_response', _onWsEvent);
     messageCtrl.dispose();
     scrollCtrl.dispose();
     conversationSearchCtrl.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
+  }
+
+  void _onSearchChanged() {
+    final query = conversationSearchCtrl.text.trim().toLowerCase();
+    setState(() => conversationFilter = query);
+
+    _searchDebounce?.cancel();
+    if (query.isNotEmpty) {
+      _searchDebounce = Timer(const Duration(milliseconds: 500), () => _performGlobalSearch(query));
+    } else {
+      setState(() {
+        searchUsersResult = [];
+        searchingUsers = false;
+      });
+    }
+  }
+
+  Future<void> _performGlobalSearch(String query) async {
+    if (query.isEmpty) return;
+    setState(() => searchingUsers = true);
+    try {
+      final res = await api.searchUsers(query: query);
+      if (!mounted) return;
+      setState(() {
+        searchUsersResult = res
+            .map((item) => User.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList();
+        searchingUsers = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => searchingUsers = false);
+    }
+  }
+
+  Future<void> _startDirectChat(User user) async {
+    // Check if we already have a conversation with this user
+    final existing = conversations.where((c) {
+      if (c.type != 'DIRECT') return false;
+      return c.title.toLowerCase().contains(user.fullName.toLowerCase()) || 
+             c.title.toLowerCase().contains(user.email.toLowerCase());
+    }).toList();
+
+    if (existing.isNotEmpty) {
+      _selectConversation(existing.first);
+      conversationSearchCtrl.clear();
+      return;
+    }
+
+    setState(() => loadingMessages = true);
+    try {
+      final conversation = await chatRepo.createConversation(
+        type: 'DIRECT',
+        participantIds: [int.parse(user.id)],
+      );
+      await _loadConversations();
+      _selectConversation(conversation);
+      conversationSearchCtrl.clear();
+    } catch (e) {
+      _showError(e);
+      if (mounted) setState(() => loadingMessages = false);
+    }
   }
 
   List<Conversation> get _filteredConversations {
@@ -578,8 +647,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
+              child: ListView(
+                children: [
+                  if (filtered.isEmpty && searchUsersResult.isEmpty)
+                    Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
@@ -590,77 +661,118 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                         ),
                       ),
-                    )
-                  : ListView.builder(
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final conversation = filtered[index];
-                        final active = conversation.id == selected?.id;
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                          child: ListTile(
-                            selected: active,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
-                            leading: ChatAvatar(
-                              name: conversation.title,
-                              imageUrl: conversation.avatarUrl,
-                              isGroup: conversation.type == 'GROUP',
-                              radius: 28,
+                    ),
+                  
+                  // Existing Chats Section
+                  if (filtered.isNotEmpty) ...[
+                    ...filtered.map((conversation) {
+                      final active = conversation.id == selected?.id;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                        child: ListTile(
+                          selected: active,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
+                          leading: ChatAvatar(
+                            name: conversation.title,
+                            imageUrl: conversation.avatarUrl,
+                            isGroup: conversation.type == 'GROUP',
+                            radius: 28,
+                          ),
+                          title: Text(
+                            conversation.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: conversation.unreadCount > 0
+                                  ? FontWeight.bold
+                                  : FontWeight.w600,
                             ),
-                            title: Text(
-                              conversation.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: conversation.unreadCount > 0
-                                    ? FontWeight.bold
-                                    : FontWeight.w600,
+                          ),
+                          subtitle: Text(
+                            _lastMessagePreview(conversation),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: conversation.unreadCount > 0
+                                  ? theme.colorScheme.onSurface
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                _formatListTime(conversation.lastMessage?.createdAt),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: conversation.unreadCount > 0
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: conversation.unreadCount > 0
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              _lastMessagePreview(conversation),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: conversation.unreadCount > 0
-                                    ? theme.colorScheme.onSurface
-                                    : theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  _formatListTime(conversation.lastMessage?.createdAt),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: conversation.unreadCount > 0
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
-                                    color: conversation.unreadCount > 0
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurfaceVariant,
+                              if (conversation.unreadCount > 0) ...[
+                                const SizedBox(height: 6),
+                                Badge(
+                                  label: Text(
+                                    conversation.unreadCount > 99
+                                        ? '99+'
+                                        : conversation.unreadCount.toString(),
                                   ),
                                 ),
-                                if (conversation.unreadCount > 0) ...[
-                                  const SizedBox(height: 6),
-                                  Badge(
-                                    label: Text(
-                                      conversation.unreadCount > 99
-                                          ? '99+'
-                                          : conversation.unreadCount.toString(),
-                                    ),
-                                  ),
-                                ],
                               ],
-                            ),
-                            onTap: () => _selectConversation(conversation),
+                            ],
                           ),
-                        );
-                      },
+                          onTap: () => _selectConversation(conversation),
+                        ),
+                      );
+                    }),
+                  ],
+
+                  // Global Contacts Search Section
+                  if (searchUsersResult.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+                      child: Text(
+                        'Contacts',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
+                    ...searchUsersResult.map((user) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          leading: ChatAvatar(
+                            name: user.fullName,
+                            imageUrl: user.avatarUrl,
+                            radius: 28,
+                          ),
+                          title: Text(
+                            user.fullName,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(user.email),
+                          onTap: () => _startDirectChat(user),
+                        ),
+                      );
+                    }),
+                  ],
+                  
+                  if (searchingUsers)
+                    const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                    ),
+                ],
+              ),
             ),
           ],
         ),

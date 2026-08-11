@@ -63,6 +63,7 @@ class ApiService {
   Future<Map<String, dynamic>> updateMe({
     required String fullName,
     String? username,
+    String? role,
     String? avatarUrl,
     PlatformFile? avatarFile,
   }) async {
@@ -75,6 +76,7 @@ class ApiService {
         final res = await _dio.patch('/users/me/', data: FormData.fromMap({
           'full_name': fullName.trim(),
           if (username != null) 'username': username.trim(),
+          if (role != null) 'role': role,
           'avatar': multipart,
         }));
         return Map<String, dynamic>.from(res.data as Map);
@@ -83,6 +85,7 @@ class ApiService {
       final res = await _dio.patch('/users/me/', data: {
         'full_name': fullName.trim(),
         if (username != null) 'username': username.trim(),
+        if (role != null) 'role': role,
         if (avatarUrl != null) 'avatar_url': avatarUrl.trim(),
       });
       return Map<String, dynamic>.from(res.data as Map);
