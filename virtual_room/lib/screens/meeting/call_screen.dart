@@ -24,6 +24,8 @@ class CallScreen extends ConsumerStatefulWidget {
 }
 
 class _CallScreenState extends ConsumerState<CallScreen> {
+  bool _isSwapped = false;
+
   @override
   void initState() {
     super.initState();
@@ -101,7 +103,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
           return Column(
             children: [
               Expanded(
-                child: _buildParticipantGrid(service.room!),
+                child: _buildCallLayout(service.room!),
               ),
               _buildControlBar(service),
             ],
@@ -111,18 +113,91 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     );
   }
 
-  Widget _buildParticipantGrid(Room room) {
+  Widget _buildCallLayout(Room room) {
+    final remoteParticipants = room.remoteParticipants.values.toList();
+    final totalParticipants = (room.localParticipant != null ? 1 : 0) + remoteParticipants.length;
+
+    if (totalParticipants == 2 && room.localParticipant != null && remoteParticipants.length == 1) {
+      // 1:1 Call - Use PiP Layout
+      return _buildPiPLayout(room.localParticipant!, remoteParticipants.first);
+    } else {
+      // Group Call or Single user - Use Grid Layout
+      return _buildGridLayout(room);
+    }
+  }
+
+  Widget _buildPiPLayout(LocalParticipant local, RemoteParticipant remote) {
+    final mainParticipant = _isSwapped ? local : remote;
+    final pipParticipant = _isSwapped ? remote : local;
+
+    return Stack(
+      children: [
+        // Full Screen Participant
+        Positioned.fill(
+          child: _ParticipantTile(participant: mainParticipant, isPiP: false),
+        ),
+        // Small Floating Participant
+        Positioned(
+          top: 16,
+          right: 16,
+          child: Container(
+            width: 120,
+            height: 160,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Stack(
+                children: [
+                  _ParticipantTile(participant: pipParticipant, isPiP: true),
+                  // Swap Button
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: Material(
+                      color: Colors.black45,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        icon: const Icon(Icons.swap_horiz, color: Colors.white, size: 18),
+                        onPressed: () => setState(() => _isSwapped = !_isSwapped),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGridLayout(Room room) {
     final participants = [
       if (room.localParticipant != null) room.localParticipant!,
       ...room.remoteParticipants.values,
     ];
 
+    final screenWidth = MediaQuery.of(context).size.width;
+    final crossAxisCount = screenWidth > 600 ? 3 : 2;
+
     return GridView.builder(
       padding: const EdgeInsets.all(8),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
+        childAspectRatio: 1.0, // Force square tiles for better consistency
       ),
       itemCount: participants.length,
       itemBuilder: (context, index) {
@@ -175,8 +250,12 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
 class _ParticipantTile extends StatelessWidget {
   final dynamic participant;
+  final bool isPiP;
 
-  const _ParticipantTile({required this.participant});
+  const _ParticipantTile({
+    required this.participant,
+    this.isPiP = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -191,20 +270,35 @@ class _ParticipantTile extends StatelessWidget {
       child: Stack(
         children: [
           if (videoTracks.isNotEmpty)
-            VideoTrackRenderer(videoTracks.first)
+            Positioned.fill(
+              child: VideoTrackRenderer(
+                videoTracks.first,
+                fit: VideoViewFit.cover,
+              ),
+            )
           else
-            const Center(
-              child: Icon(Icons.person, size: 64, color: Colors.white54),
+            Center(
+              child: Icon(
+                Icons.person,
+                size: isPiP ? 32 : 64,
+                color: Colors.white54,
+              ),
             ),
           Positioned(
-            bottom: 8,
-            left: 8,
+            bottom: isPiP ? 4 : 8,
+            left: isPiP ? 4 : 8,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              color: Colors.black54,
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                borderRadius: BorderRadius.circular(4),
+              ),
               child: Text(
-                participant.name ?? participant.identity,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
+                participant is LocalParticipant ? 'You' : (participant.name ?? participant.identity),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isPiP ? 10 : 12,
+                ),
               ),
             ),
           ),
