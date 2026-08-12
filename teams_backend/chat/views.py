@@ -24,7 +24,6 @@ from chat.serializers import (
     MessageCreateSerializer,
     MessageSerializer,
 )
-from common.scoping import users_can_collaborate
 from resources.models import validate_upload_extension
 
 User = get_user_model()
@@ -95,10 +94,10 @@ class ConversationListCreateView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             other = User.objects.filter(pk=participant_ids.pop()).first()
-            if other is None or not users_can_collaborate(request.user, other):
+            if other is None:
                 return Response(
-                    {'detail': 'Cannot collaborate with this user.'},
-                    status=status.HTTP_403_FORBIDDEN,
+                    {'detail': 'User not found.'},
+                    status=status.HTTP_404_NOT_FOUND,
                 )
             existing = _find_direct_conversation(request.user, other)
             if existing:
@@ -119,7 +118,7 @@ class ConversationListCreateView(APIView):
             ConversationMember.objects.create(conversation=conversation, user=request.user)
             for uid in participant_ids:
                 user = User.objects.filter(pk=uid).first()
-                if user and users_can_collaborate(request.user, user):
+                if user:
                     ConversationMember.objects.get_or_create(
                         conversation=conversation,
                         user=user,
