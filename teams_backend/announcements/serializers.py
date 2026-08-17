@@ -23,6 +23,7 @@ class CommentAttachmentSerializer(serializers.ModelSerializer):
 
 class AnnouncementSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source='author.full_name', read_only=True)
+    author_avatar_url = serializers.SerializerMethodField()
     reaction_count = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
     classroom_id = serializers.IntegerField(write_only=True, required=False)
@@ -37,6 +38,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             'classroom_id',
             'author',
             'author_name',
+            'author_avatar_url',
             'title',
             'subheading',
             'content',
@@ -51,7 +53,18 @@ class AnnouncementSerializer(serializers.ModelSerializer):
             'attachments',
             'created_at',
         )
-        read_only_fields = ('id', 'author', 'classroom', 'is_published', 'created_at', 'comments', 'attachments')
+        read_only_fields = (
+            'id', 'author', 'classroom', 'is_published', 'created_at', 
+            'comments', 'attachments', 'author_avatar_url'
+        )
+
+    def get_author_avatar_url(self, obj):
+        if obj.author.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.author.avatar.url)
+            return obj.author.avatar.url
+        return obj.author.avatar_url
 
     def get_reaction_count(self, obj):
         return obj.reactions.count()
@@ -65,6 +78,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
 
 class CommentSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source='author.full_name', read_only=True)
+    author_avatar_url = serializers.SerializerMethodField()
     attachments = CommentAttachmentSerializer(many=True, read_only=True)
 
     class Meta:
@@ -74,12 +88,21 @@ class CommentSerializer(serializers.ModelSerializer):
             'announcement',
             'author',
             'author_name',
+            'author_avatar_url',
             'content',
             'parent',
             'attachments',
             'created_at',
         )
-        read_only_fields = ('id', 'announcement', 'author', 'created_at', 'attachments')
+        read_only_fields = ('id', 'announcement', 'author', 'created_at', 'attachments', 'author_avatar_url')
+
+    def get_author_avatar_url(self, obj):
+        if obj.author.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.author.avatar.url)
+            return obj.author.avatar.url
+        return obj.author.avatar_url
 
 
 class ReactionSerializer(serializers.ModelSerializer):

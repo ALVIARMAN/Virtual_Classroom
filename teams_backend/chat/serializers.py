@@ -6,6 +6,7 @@ from chat.models import Conversation, Message
 
 class MessageSerializer(serializers.ModelSerializer):
     sender_name = serializers.CharField(source='sender.full_name', read_only=True)
+    sender_avatar_url = serializers.SerializerMethodField()
     file_url = serializers.SerializerMethodField()
     reactions = serializers.SerializerMethodField()
 
@@ -16,6 +17,7 @@ class MessageSerializer(serializers.ModelSerializer):
             'conversation',
             'sender',
             'sender_name',
+            'sender_avatar_url',
             'content',
             'type',
             'file_name',
@@ -27,8 +29,17 @@ class MessageSerializer(serializers.ModelSerializer):
         )
         read_only_fields = (
             'id', 'conversation', 'sender', 'created_at', 
-            'file_name', 'file_url', 'is_edited', 'is_deleted', 'reactions'
+            'file_name', 'file_url', 'is_edited', 'is_deleted', 'reactions',
+            'sender_avatar_url'
         )
+
+    def get_sender_avatar_url(self, obj):
+        if obj.sender.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.sender.avatar.url)
+            return obj.sender.avatar.url
+        return obj.sender.avatar_url
 
     def get_file_url(self, obj):
         if obj.is_deleted:

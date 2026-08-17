@@ -8,6 +8,7 @@ from enrollments.serializers import EnrollmentSerializer
 class ClassroomSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
     my_enrollment_status = serializers.SerializerMethodField()
+    logo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Classroom
@@ -18,6 +19,8 @@ class ClassroomSerializer(serializers.ModelSerializer):
             'status',
             'requires_approval',
             'video_link',
+            'logo',
+            'logo_url',
             'created_by',
             'created_by_name',
             'organization',
@@ -26,7 +29,7 @@ class ClassroomSerializer(serializers.ModelSerializer):
             'my_enrollment_status',
             'created_at',
         )
-        read_only_fields = ('id', 'code', 'created_by', 'created_at')
+        read_only_fields = ('id', 'code', 'created_by', 'created_at', 'logo_url')
 
     def get_my_enrollment_status(self, obj):
         request = self.context.get('request')
@@ -34,6 +37,14 @@ class ClassroomSerializer(serializers.ModelSerializer):
             return None
         enrollment = Enrollment.objects.filter(classroom=obj, user=request.user).first()
         return enrollment.status if enrollment else None
+
+    def get_logo_url(self, obj):
+        if obj.logo:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.logo.url)
+            return obj.logo.url
+        return obj.logo_url
 
 
 class ClassroomUpdateSerializer(serializers.ModelSerializer):
@@ -45,6 +56,7 @@ class ClassroomUpdateSerializer(serializers.ModelSerializer):
             'requires_approval',
             'video_link',
             'status',
+            'logo',
         )
         read_only_fields = ('id',)
 
@@ -56,6 +68,7 @@ class ClassroomCreateSerializer(serializers.ModelSerializer):
             'name',
             'requires_approval',
             'video_link',
+            'logo',
             'organization',
             'department',
             'academic_session',

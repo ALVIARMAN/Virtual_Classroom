@@ -19,6 +19,8 @@ class Classroom(TimestampedModel):
     )
     requires_approval = models.BooleanField(default=False)
     video_link = models.URLField(max_length=500, blank=True, default='')
+    logo = models.ImageField(upload_to='classroom_logos/', null=True, blank=True)
+    logo_url = models.URLField(max_length=500, blank=True, default='')
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
