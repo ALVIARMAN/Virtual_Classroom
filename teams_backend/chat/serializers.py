@@ -145,7 +145,12 @@ class ConversationSerializer(serializers.ModelSerializer):
         user = self.context['request'].user
         if obj.type == Conversation.Type.DIRECT:
             other = obj.members.exclude(user=user).select_related('user').first()
-            if other:
+            if other and other.user:
+                if other.user.avatar:
+                    request = self.context.get('request')
+                    if request:
+                        return request.build_absolute_uri(other.user.avatar.url)
+                    return other.user.avatar.url
                 return other.user.avatar_url or ''
         return ''
 
