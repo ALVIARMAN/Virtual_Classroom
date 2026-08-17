@@ -5,8 +5,10 @@ class Classroom {
   final String? status;
   final bool requiresApproval;
   final String? videoLink;
+  final String? logoUrl;
   final String? createdById;
   final String? createdByName;
+  final String? organizationName;
   final String? myEnrollmentStatus;
 
   Classroom({
@@ -16,8 +18,10 @@ class Classroom {
     this.status,
     this.requiresApproval = false,
     this.videoLink,
+    this.logoUrl,
     this.createdById,
     this.createdByName,
+    this.organizationName,
     this.myEnrollmentStatus,
   });
 
@@ -33,8 +37,10 @@ class Classroom {
         status: json['status'],
         requiresApproval: json['requires_approval'] == true,
         videoLink: json['video_link'],
+        logoUrl: json['logo_url'],
         createdById: json['created_by']?.toString(),
         createdByName: json['created_by_name'],
+        organizationName: json['organization_name'],
         myEnrollmentStatus: json['my_enrollment_status'],
       );
   }

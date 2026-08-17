@@ -3,6 +3,7 @@ import '../../core/network/api_exception.dart';
 import '../../models/classroom.dart';
 import '../../services/api_service.dart';
 import '../../widgets/header_gradient.dart';
+import '../../widgets/virtual_class_avatar.dart';
 import '../../widgets/virtual_class_button.dart';
 import '../../widgets/virtual_class_card.dart';
 
@@ -77,7 +78,7 @@ class _AllClassesScreenState extends State<AllClassesScreen> {
                       Icon(Icons.class_outlined, size: 64, color: theme.colorScheme.outline),
                       const SizedBox(height: 16),
                       Text(
-                        'No classes available in your organization.',
+                        'No classes available at the moment.',
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurface.withOpacity(0.6),
                         ),
@@ -99,12 +100,10 @@ class _AllClassesScreenState extends State<AllClassesScreen> {
                         child: VirtualClassCard(
                           child: Row(
                             children: [
-                              CircleAvatar(
-                                backgroundColor: theme.colorScheme.primary,
-                                child: Text(
-                                  classroom.name.isNotEmpty ? classroom.name[0].toUpperCase() : 'C',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                                ),
+                              VirtualClassAvatar(
+                                name: classroom.name,
+                                imageUrl: classroom.logoUrl,
+                                radius: 24,
                               ),
                               const SizedBox(width: 16),
                               Expanded(
@@ -124,6 +123,16 @@ class _AllClassesScreenState extends State<AllClassesScreen> {
                                         color: theme.colorScheme.onSurfaceVariant,
                                       ),
                                     ),
+                                    if (classroom.organizationName != null) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Org: ${classroom.organizationName}',
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.primary.withOpacity(0.7),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),

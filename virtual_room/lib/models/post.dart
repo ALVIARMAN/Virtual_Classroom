@@ -5,6 +5,7 @@ class Post {
   final String content;
   final String authorId;
   final String authorName;
+  final String? authorAvatarUrl;
   final String bannerColor;
   final String? bannerImageUrl;
   final DateTime? createdAt;
@@ -20,6 +21,7 @@ class Post {
     required this.content,
     required this.authorId,
     required this.authorName,
+    this.authorAvatarUrl,
     this.bannerColor = '#5A61C6',
     this.bannerImageUrl,
     this.createdAt,
@@ -36,6 +38,7 @@ class Post {
         content: json['content'] ?? '',
         authorId: json['author'].toString(),
         authorName: json['author_name'] ?? '',
+        authorAvatarUrl: json['author_avatar_url'],
         bannerColor: json['banner_color'] ?? '#5A61C6',
         bannerImageUrl: json['banner_image'],
         createdAt: json['created_at'] == null
@@ -58,6 +61,7 @@ class PostComment {
   final String id;
   final String authorId;
   final String authorName;
+  final String? authorAvatarUrl;
   final String content;
   final DateTime? createdAt;
   final List<CommentAttachment> attachments;
@@ -66,6 +70,7 @@ class PostComment {
     required this.id,
     required this.authorId,
     required this.authorName,
+    this.authorAvatarUrl,
     required this.content,
     this.createdAt,
     this.attachments = const [],
@@ -75,6 +80,7 @@ class PostComment {
         id: json['id'].toString(),
         authorId: json['author'].toString(),
         authorName: json['author_name'] ?? '',
+        authorAvatarUrl: json['author_avatar_url'],
         content: json['content'] ?? '',
         createdAt: json['created_at'] == null
             ? null

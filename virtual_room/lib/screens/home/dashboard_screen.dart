@@ -10,6 +10,7 @@ import '../../widgets/virtual_class_button.dart';
 import '../classroom/class_detail_screen.dart';
 import '../classroom/create_class_screen.dart';
 import '../classroom/join_class_screen.dart';
+import '../../widgets/virtual_class_avatar.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -219,15 +220,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       ),
                                     ),
                                     child: ListTile(
-                                      leading: CircleAvatar(
-                                        backgroundColor: Theme.of(context).colorScheme.primary,
-                                        child: Text(
-                                          classroom.name[0].toUpperCase(),
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
+                                      leading: VirtualClassAvatar(
+                                        name: classroom.name,
+                                        imageUrl: classroom.logoUrl,
+                                        radius: 20,
                                       ),
                                       title: Text(
                                         classroom.name,

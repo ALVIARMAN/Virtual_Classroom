@@ -77,16 +77,58 @@ class _VirtualClassAvatarState extends State<VirtualClassAvatar> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final showLoading = widget.loading || _loading;
-    return CircleAvatar(
-      radius: widget.radius,
-      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-      backgroundImage: _bytes != null && !showLoading ? MemoryImage(_bytes!) : null,
-      child: _bytes == null || showLoading
-          ? (showLoading
-              ? const CircularProgressIndicator(strokeWidth: 2)
-              : _fallback(context))
-          : null,
+
+    return Container(
+      width: widget.radius * 2,
+      height: widget.radius * 2,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        shape: BoxShape.circle,
+        boxShadow: [
+          if (!widget.isGroup)
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
+            ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(widget.radius),
+        child: Stack(
+          children: [
+            // Fallback Initials
+            Center(child: _fallback(context)),
+            
+            // The actual image
+            if (_bytes != null && !showLoading)
+              Positioned.fill(
+                child: Image.memory(
+                  _bytes!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Center(child: _fallback(context)),
+                ),
+              ),
+
+            // Loading state
+            if (showLoading)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black.withOpacity(0.1),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -96,12 +138,13 @@ class _VirtualClassAvatarState extends State<VirtualClassAvatar> {
           size: widget.radius,
           color: Theme.of(context).colorScheme.onPrimaryContainer);
     }
-    final initial = widget.name.trim().isNotEmpty ? widget.name.trim()[0].toUpperCase() : '?';
+    final nameTrimmed = widget.name.trim();
+    final initial = nameTrimmed.isNotEmpty ? nameTrimmed[0].toUpperCase() : '?';
     return Text(
       initial,
       style: TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: widget.radius * 0.8,
+        fontWeight: FontWeight.bold,
+        fontSize: widget.radius * 0.9,
         color: Theme.of(context).colorScheme.onPrimaryContainer,
       ),
     );

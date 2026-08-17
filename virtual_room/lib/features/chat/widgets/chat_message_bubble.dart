@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/chat_models.dart';
+import '../../../widgets/virtual_class_avatar.dart';
 import '../../../screens/classroom/shared/screens/file_preview_screen.dart';
 import '../../../screens/classroom/shared/services/classroom_file_service.dart';
 
@@ -38,129 +39,145 @@ class ChatMessageBubble extends StatelessWidget {
 
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: GestureDetector(
-        onLongPress: () => _showContextMenu(context),
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 4),
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-          child: Column(
-            crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: isMe ? colorScheme.primaryContainer : colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(20),
-                    topRight: const Radius.circular(20),
-                    bottomLeft: Radius.circular(isMe ? 20 : 4),
-                    bottomRight: Radius.circular(isMe ? 4 : 20),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 1,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: IntrinsicWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (showSenderName)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                          child: Text(
-                            message.senderName,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                              color: isMe ? colorScheme.onPrimaryContainer : colorScheme.primary,
-                            ),
-                          ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!isMe) ...[
+            VirtualClassAvatar(
+              name: message.senderName,
+              imageUrl: message.senderAvatarUrl,
+              radius: 16,
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: GestureDetector(
+              onLongPress: () => _showContextMenu(context),
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 4),
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
+                child: Column(
+                  crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: isMe ? colorScheme.primaryContainer : colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.only(
+                          topLeft: const Radius.circular(20),
+                          topRight: const Radius.circular(20),
+                          bottomLeft: Radius.circular(isMe ? 20 : 4),
+                          bottomRight: Radius.circular(isMe ? 4 : 20),
                         ),
-                      if (!message.isDeleted) ...[
-                        if (message.isImage && message.hasAttachment)
-                          _ImageAttachment(
-                            fileUrl: message.fileUrl,
-                            fileService: fileService,
-                            fileName: message.fileName,
-                          )
-                        else if (message.isFile && message.hasAttachment)
-                          _FileAttachment(
-                            fileName: message.fileName,
-                            fileUrl: message.fileUrl,
-                            fileService: fileService,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 1,
+                            offset: const Offset(0, 1),
                           ),
-                      ],
-                      if (_shouldShowText(message))
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            14,
-                            message.hasAttachment && message.isImage ? 6 : 10,
-                            14,
-                            message.reactions.isNotEmpty ? 4 : 6,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                message.isDeleted ? '🚫 This message was deleted.' : message.content,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  height: 1.4,
-                                  fontStyle: message.isDeleted ? FontStyle.italic : FontStyle.normal,
-                                  color: message.isDeleted 
-                                      ? colorScheme.onSurfaceVariant 
-                                      : (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurface),
-                                ),
-                              ),
-                              if (message.isEdited && !message.isDeleted)
-                                Text(
-                                  '(edited)',
+                        ],
+                      ),
+                      child: IntrinsicWidth(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (showSenderName)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                                child: Text(
+                                  message.senderName,
                                   style: TextStyle(
-                                    fontSize: 10,
-                                    color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
-                                        .withValues(alpha: 0.5),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: isMe ? colorScheme.onPrimaryContainer : colorScheme.primary,
                                   ),
                                 ),
+                              ),
+                            if (!message.isDeleted) ...[
+                              if (message.isImage && message.hasAttachment)
+                                _ImageAttachment(
+                                  fileUrl: message.fileUrl,
+                                  fileService: fileService,
+                                  fileName: message.fileName,
+                                )
+                              else if (message.isFile && message.hasAttachment)
+                                _FileAttachment(
+                                  fileName: message.fileName,
+                                  fileUrl: message.fileUrl,
+                                  fileService: fileService,
+                                ),
                             ],
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              message.createdAt != null
-                                  ? DateFormat('h:mm a').format(message.createdAt!.toLocal())
-                                  : '',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
-                                    .withValues(alpha: 0.7),
+                            if (_shouldShowText(message))
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  14,
+                                  message.hasAttachment && message.isImage ? 6 : 10,
+                                  14,
+                                  message.reactions.isNotEmpty ? 4 : 6,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      message.isDeleted ? '🚫 This message was deleted.' : message.content,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        height: 1.4,
+                                        fontStyle: message.isDeleted ? FontStyle.italic : FontStyle.normal,
+                                        color: message.isDeleted 
+                                            ? colorScheme.onSurfaceVariant 
+                                            : (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurface),
+                                      ),
+                                    ),
+                                    if (message.isEdited && !message.isDeleted)
+                                      Text(
+                                        '(edited)',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    message.createdAt != null
+                                        ? DateFormat('h:mm a').format(message.createdAt!.toLocal())
+                                        : '',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
+                                          .withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    if (message.reactions.isNotEmpty)
+                      _ReactionsDisplay(
+                        reactions: message.reactions,
+                        myReactions: message.myReactions,
+                        onReact: onReact,
+                        isMe: isMe,
+                      ),
+                  ],
                 ),
               ),
-              if (message.reactions.isNotEmpty)
-                _ReactionsDisplay(
-                  reactions: message.reactions,
-                  myReactions: message.myReactions,
-                  onReact: onReact,
-                  isMe: isMe,
-                ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/app_models.dart';
+import '../../../../widgets/virtual_class_avatar.dart';
 import '../../../../widgets/virtual_class_card.dart';
 import '../../shared/providers/classroom_session_provider.dart';
 import '../../shared/widgets/classroom_empty_state.dart';
@@ -74,12 +75,10 @@ class _Section extends ConsumerWidget {
             child: VirtualClassCard(
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  child: Text(
-                    (enrollment.userName.isNotEmpty ? enrollment.userName : enrollment.userEmail)
-                        .substring(0, 1)
-                        .toUpperCase(),
-                  ),
+                leading: VirtualClassAvatar(
+                  name: enrollment.userName.isNotEmpty ? enrollment.userName : enrollment.userEmail,
+                  imageUrl: enrollment.userAvatarUrl,
+                  radius: 20,
                 ),
                 title: Text(
                   enrollment.userName.isEmpty ? enrollment.userEmail : enrollment.userName,

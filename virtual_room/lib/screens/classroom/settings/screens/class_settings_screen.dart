@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,6 +22,7 @@ class _ClassSettingsScreenState extends ConsumerState<ClassSettingsScreen> {
   late TextEditingController _nameCtrl;
   bool _saving = false;
   bool _initialized = false;
+  PlatformFile? _selectedLogo;
 
   @override
   void dispose() {
@@ -34,15 +36,27 @@ class _ClassSettingsScreenState extends ConsumerState<ClassSettingsScreen> {
     _initialized = true;
   }
 
+  Future<void> _pickLogo() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result != null) {
+      setState(() => _selectedLogo = result.files.first);
+    }
+  }
+
   Future<void> _updateGeneralSettings() async {
     setState(() => _saving = true);
     try {
       await ref.read(classroomRepositoryProvider).updateClassroom(
             classroomId: widget.classId,
             name: _nameCtrl.text.trim(),
+            logo: _selectedLogo,
           );
       ref.invalidate(classroomSessionProvider(widget.classId));
       if (mounted) {
+        setState(() => _selectedLogo = null);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Classroom updated successfully')),
         );
@@ -135,7 +149,52 @@ class _ClassSettingsScreenState extends ConsumerState<ClassSettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('General Settings', style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 100,
+                            height: 100,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primaryContainer,
+                              shape: BoxShape.circle,
+                              image: _selectedLogo != null && _selectedLogo!.bytes != null
+                                  ? DecorationImage(
+                                      image: MemoryImage(_selectedLogo!.bytes!),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : data.classroom.logoUrl != null
+                                      ? DecorationImage(
+                                          image: NetworkImage(data.classroom.logoUrl!),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null,
+                            ),
+                            child: _selectedLogo == null && data.classroom.logoUrl == null
+                                ? const Icon(Icons.class_outlined, size: 40)
+                                : null,
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Material(
+                              color: Theme.of(context).colorScheme.primary,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                onTap: _pickLogo,
+                                borderRadius: BorderRadius.circular(20),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8.0),
+                                  child: Icon(Icons.camera_alt, size: 20, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     TextField(
                       controller: _nameCtrl,
                       decoration: const InputDecoration(

@@ -5,6 +5,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../services/api_service.dart';
 import '../../../../models/post.dart';
 import '../../../../widgets/header_gradient.dart';
+import '../../../../widgets/virtual_class_avatar.dart';
 import '../../../../widgets/virtual_class_button.dart';
 import '../../../../widgets/virtual_class_card.dart';
 import '../shared/screens/file_preview_screen.dart';
@@ -198,18 +199,10 @@ class _PostScreenState extends State<PostScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    CircleAvatar(
+                                    VirtualClassAvatar(
+                                      name: post.authorName,
+                                      imageUrl: post.authorAvatarUrl,
                                       radius: 20,
-                                      backgroundColor: Theme.of(context).colorScheme.primary,
-                                      child: Text(
-                                        post.authorName.isNotEmpty 
-                                            ? post.authorName[0].toUpperCase()
-                                            : 'U',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(

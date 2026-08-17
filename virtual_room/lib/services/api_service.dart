@@ -137,14 +137,24 @@ class ApiService {
     String? description,
     bool requiresApproval = false,
     String? videoLink,
+    PlatformFile? logo,
   }) async {
     try {
-      final res = await _dio.post('/classrooms/', data: {
+      final Map<String, dynamic> data = {
         'name': name.trim(),
         if (description != null && description.isNotEmpty) 'description': description,
         'requires_approval': requiresApproval,
         if (videoLink != null && videoLink.isNotEmpty) 'video_link': videoLink,
-      });
+      };
+
+      if (logo != null) {
+        final m = await _multipartFromPlatformFile(logo);
+        if (m != null) data['logo'] = m;
+        final res = await _dio.post('/classrooms/', data: FormData.fromMap(data));
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+
+      final res = await _dio.post('/classrooms/', data: data);
       return Map<String, dynamic>.from(res.data as Map);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
@@ -187,15 +197,25 @@ class ApiService {
     bool? requiresApproval,
     String? videoLink,
     String? status,
+    PlatformFile? logo,
   }) async {
     try {
-      final res = await _dio.patch('/classrooms/${_classroomPath(classroomId)}/', data: {
+      final Map<String, dynamic> data = {
         if (name != null) 'name': name.trim(),
         if (description != null) 'description': description.trim(),
         if (requiresApproval != null) 'requires_approval': requiresApproval,
         if (videoLink != null) 'video_link': videoLink.trim(),
         if (status != null) 'status': status,
-      });
+      };
+
+      if (logo != null) {
+        final m = await _multipartFromPlatformFile(logo);
+        if (m != null) data['logo'] = m;
+        final res = await _dio.patch('/classrooms/${_classroomPath(classroomId)}/', data: FormData.fromMap(data));
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+
+      final res = await _dio.patch('/classrooms/${_classroomPath(classroomId)}/', data: data);
       return Map<String, dynamic>.from(res.data as Map);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);

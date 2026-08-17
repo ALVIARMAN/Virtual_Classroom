@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/network/api_exception.dart';
@@ -17,13 +18,28 @@ class _CreateClassScreenState extends State<CreateClassScreen> {
   final nameCtrl = TextEditingController();
   final api = ApiService();
   bool isLoading = false;
+  PlatformFile? _logo;
+
+  Future<void> _pickLogo() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result != null) {
+      setState(() => _logo = result.files.first);
+    }
+  }
 
   void _create() async {
     if (nameCtrl.text.trim().isEmpty) return;
     
     setState(() => isLoading = true);
     try {
-      final res = await api.createClassroom(nameCtrl.text.trim());
+      final res = await api.createClassroom(
+        nameCtrl.text.trim(),
+        logo: _logo,
+      );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Class created! Code: ${res['code']}'),
@@ -45,7 +61,7 @@ class _CreateClassScreenState extends State<CreateClassScreen> {
         ),
       );
     }
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   @override
@@ -59,33 +75,38 @@ class _CreateClassScreenState extends State<CreateClassScreen> {
         elevation: 0,
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              // Header
+              // Logo Picker
               VirtualClassCard(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.add_circle_outline,
-                      size: 64,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Create New Class',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    GestureDetector(
+                      onTap: _pickLogo,
+                      child: Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          shape: BoxShape.circle,
+                          image: _logo != null && _logo!.bytes != null
+                              ? DecorationImage(
+                                  image: MemoryImage(_logo!.bytes!),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                        ),
+                        child: _logo == null
+                            ? const Icon(Icons.add_a_photo_outlined, size: 40)
+                            : null,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Set up a new classroom for your students',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                      ),
-                      textAlign: TextAlign.center,
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: _pickLogo,
+                      child: const Text('Add Classroom Logo'),
                     ),
                   ],
                 ),
@@ -128,7 +149,7 @@ class _CreateClassScreenState extends State<CreateClassScreen> {
                 ),
               ),
 
-              const Spacer(),
+              const SizedBox(height: 24),
 
               // Info
               VirtualClassCard(

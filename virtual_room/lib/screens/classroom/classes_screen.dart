@@ -10,6 +10,7 @@ import '../../widgets/virtual_class_button.dart';
 import 'class_detail_screen.dart';
 import 'create_class_screen.dart';
 import 'join_class_screen.dart';
+import '../../widgets/virtual_class_avatar.dart';
 
 class ClassesScreen extends StatefulWidget {
   const ClassesScreen({super.key});
@@ -145,15 +146,10 @@ class _ClassesScreenState extends State<ClassesScreen> {
                               children: [
                                 Row(
                                   children: [
-                                    CircleAvatar(
-                                      backgroundColor: Theme.of(context).colorScheme.primary,
-                                      child: Text(
-                                        classroom.name[0].toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
+                                    VirtualClassAvatar(
+                                      name: classroom.name,
+                                      imageUrl: classroom.logoUrl,
+                                      radius: 20,
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(

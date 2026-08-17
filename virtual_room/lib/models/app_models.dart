@@ -151,6 +151,7 @@ class Enrollment {
   final String id;
   final String userName;
   final String userEmail;
+  final String? userAvatarUrl;
   final String role;
   final String status;
 
@@ -158,6 +159,7 @@ class Enrollment {
     required this.id,
     required this.userName,
     required this.userEmail,
+    this.userAvatarUrl,
     required this.role,
     required this.status,
   });
@@ -166,6 +168,7 @@ class Enrollment {
         id: json['id'].toString(),
         userName: json['user_name'] ?? '',
         userEmail: json['user_email'] ?? '',
+        userAvatarUrl: json['user_avatar_url'],
         role: json['role'] ?? '',
         status: json['status'] ?? '',
       );

@@ -3,6 +3,7 @@ class ChatMessage {
   final String conversationId;
   final String senderId;
   final String senderName;
+  final String? senderAvatarUrl;
   final String content;
   final String type;
   final String fileName;
@@ -18,6 +19,7 @@ class ChatMessage {
     required this.conversationId,
     required this.senderId,
     required this.senderName,
+    this.senderAvatarUrl,
     required this.content,
     this.type = 'TEXT',
     this.fileName = '',
@@ -51,6 +53,7 @@ class ChatMessage {
       conversationId: json['conversation'].toString(),
       senderId: json['sender'].toString(),
       senderName: json['sender_name'] ?? '',
+      senderAvatarUrl: json['sender_avatar_url'],
       content: json['content'] ?? '',
       type: json['type'] ?? 'TEXT',
       fileName: json['file_name'] ?? '',
