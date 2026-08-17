@@ -7,6 +7,7 @@ class Classroom {
   final String? videoLink;
   final String? createdById;
   final String? createdByName;
+  final String? myEnrollmentStatus;
 
   Classroom({
     required this.id,
@@ -17,6 +18,7 @@ class Classroom {
     this.videoLink,
     this.createdById,
     this.createdByName,
+    this.myEnrollmentStatus,
   });
 
   factory Classroom.fromJson(Map<String, dynamic> json) {
@@ -33,6 +35,7 @@ class Classroom {
         videoLink: json['video_link'],
         createdById: json['created_by']?.toString(),
         createdByName: json['created_by_name'],
+        myEnrollmentStatus: json['my_enrollment_status'],
       );
   }
 }

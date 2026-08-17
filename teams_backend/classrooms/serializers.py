@@ -7,6 +7,7 @@ from enrollments.serializers import EnrollmentSerializer
 
 class ClassroomSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
+    my_enrollment_status = serializers.SerializerMethodField()
 
     class Meta:
         model = Classroom
@@ -22,9 +23,17 @@ class ClassroomSerializer(serializers.ModelSerializer):
             'organization',
             'department',
             'academic_session',
+            'my_enrollment_status',
             'created_at',
         )
         read_only_fields = ('id', 'code', 'created_by', 'created_at')
+
+    def get_my_enrollment_status(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return None
+        enrollment = Enrollment.objects.filter(classroom=obj, user=request.user).first()
+        return enrollment.status if enrollment else None
 
 
 class ClassroomUpdateSerializer(serializers.ModelSerializer):

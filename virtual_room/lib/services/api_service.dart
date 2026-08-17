@@ -60,6 +60,15 @@ class ApiService {
     }
   }
 
+  Future<List<dynamic>> getOrganizationMembers() async {
+    try {
+      final res = await _dio.get('/organizations/members/');
+      return _unwrapList(res.data);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<Map<String, dynamic>> updateMe({
     required String fullName,
     String? username,
@@ -108,6 +117,15 @@ class ApiService {
   Future<List<dynamic>> getClassrooms() async {
     try {
       final res = await _dio.get('/classrooms/');
+      return _unwrapList(res.data);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<List<dynamic>> getAvailableClassrooms() async {
+    try {
+      final res = await _dio.get('/classrooms/available/');
       return _unwrapList(res.data);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
@@ -856,6 +874,32 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> updateDepartment({
+    required String organizationId,
+    required String departmentId,
+    required String name,
+  }) async {
+    try {
+      final res = await _dio.patch('/organizations/$organizationId/departments/$departmentId/', data: {
+        'name': name.trim(),
+      });
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteDepartment({
+    required String organizationId,
+    required String departmentId,
+  }) async {
+    try {
+      await _dio.delete('/organizations/$organizationId/departments/$departmentId/');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<List<dynamic>> getAcademicSessions(String organizationId) async {
     try {
       final res = await _dio.get('/organizations/$organizationId/academic-sessions/');
@@ -878,6 +922,36 @@ class ApiService {
         'end_date': _dateOnly(endDate),
       });
       return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> updateAcademicSession({
+    required String organizationId,
+    required String sessionId,
+    required String name,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    try {
+      final res = await _dio.patch('/organizations/$organizationId/academic-sessions/$sessionId/', data: {
+        'name': name.trim(),
+        'start_date': _dateOnly(startDate),
+        'end_date': _dateOnly(endDate),
+      });
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteAcademicSession({
+    required String organizationId,
+    required String sessionId,
+  }) async {
+    try {
+      await _dio.delete('/organizations/$organizationId/academic-sessions/$sessionId/');
     } on DioException catch (e) {
       throw ApiException.fromDio(e);
     }

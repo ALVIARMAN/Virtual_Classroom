@@ -15,6 +15,7 @@ import '../../widgets/virtual_class_card.dart';
 import '../auth/login_screen.dart';
 import '../calendar/calendar_screen.dart';
 import '../organization/organization_admin_screen.dart';
+import '../classroom/all_classes_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -404,6 +405,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(builder: (_) => const CalendarScreen()),
+                          ),
+                        ),
+                        const Divider(height: 1, indent: 56),
+                        ListTile(
+                          leading: const Icon(Icons.list_alt_outlined),
+                          title: const Text('All Classes'),
+                          subtitle: const Text('Browse and enroll in available classes'),
+                          trailing: const Icon(Icons.chevron_right, size: 20),
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AllClassesScreen()),
                           ),
                         ),
                         if (canAdminOrg || current?.organizationId == null) ...[

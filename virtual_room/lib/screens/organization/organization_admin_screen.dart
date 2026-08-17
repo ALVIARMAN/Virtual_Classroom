@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../models/user.dart';
@@ -19,6 +20,7 @@ class _OrganizationAdminScreenState extends State<OrganizationAdminScreen> {
   final api = ApiService();
   List<dynamic> departments = [];
   List<dynamic> sessions = [];
+  List<dynamic> members = [];
   bool loading = true;
 
   String? get orgId => widget.user.organizationId;
@@ -32,18 +34,21 @@ class _OrganizationAdminScreenState extends State<OrganizationAdminScreen> {
   Future<void> _load() async {
     final id = orgId;
     if (id == null) {
-      setState(() => loading = false);
+      if (mounted) setState(() => loading = false);
       return;
     }
     try {
+      if (!loading) setState(() => loading = true);
       final results = await Future.wait([
         api.getDepartments(id),
         api.getAcademicSessions(id),
+        api.getOrganizationMembers(),
       ]);
       if (!mounted) return;
       setState(() {
         departments = results[0];
         sessions = results[1];
+        members = results[2];
         loading = false;
       });
     } catch (e) {
@@ -60,16 +65,26 @@ class _OrganizationAdminScreenState extends State<OrganizationAdminScreen> {
       title: 'Register Organization',
       fields: [
         _DialogField('Name', nameCtrl),
-        _DialogField('Domain', domainCtrl),
+        _DialogField('Domain (e.g. university.edu)', domainCtrl),
       ],
     );
     if (!saved) return;
     try {
+      setState(() => loading = true);
       await api.registerOrganization(name: nameCtrl.text, domain: domainCtrl.text);
+      // Refresh user profile to get new orgId
+      final me = await api.getMe();
       if (!mounted) return;
+      
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Organization registered')));
-      Navigator.pop(context);
+      
+      // Update local state with new user info
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => OrganizationAdminScreen(user: User.fromJson(me))),
+      );
     } catch (e) {
+      if (mounted) setState(() => loading = false);
       _showError(e);
     }
   }
@@ -132,26 +147,207 @@ class _OrganizationAdminScreenState extends State<OrganizationAdminScreen> {
     }
   }
 
-  Future<void> _createSession() async {
+  Future<void> _editDepartment(Map<String, dynamic> dept) async {
     final id = orgId;
     if (id == null) return;
-    final nameCtrl = TextEditingController();
+    final nameCtrl = TextEditingController(text: dept['name']);
     final saved = await _simpleDialog(
-      title: 'New Academic Session',
+      title: 'Edit Department',
       fields: [_DialogField('Name', nameCtrl)],
     );
     if (!saved) return;
     try {
-      await api.createAcademicSession(
+      await api.updateDepartment(
         organizationId: id,
+        departmentId: dept['id'].toString(),
         name: nameCtrl.text,
-        startDate: DateTime.now(),
-        endDate: DateTime.now().add(const Duration(days: 365)),
       );
       await _load();
     } catch (e) {
       _showError(e);
     }
+  }
+
+  Future<void> _deleteDepartment(Map<String, dynamic> dept) async {
+    final id = orgId;
+    if (id == null) return;
+    final confirm = await _confirmDialog('Delete Department', 'Are you sure you want to delete ${dept['name']}?');
+    if (confirm != true) return;
+    try {
+      await api.deleteDepartment(organizationId: id, departmentId: dept['id'].toString());
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _createSession() async {
+    final id = orgId;
+    if (id == null) return;
+    final nameCtrl = TextEditingController();
+    DateTime start = DateTime.now();
+    DateTime end = DateTime.now().add(const Duration(days: 365));
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('New Academic Session'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Session Name (e.g. Fall 2026)')),
+              const SizedBox(height: 16),
+              ListTile(
+                title: const Text('Start Date'),
+                subtitle: Text(DateFormat('yyyy-MM-dd').format(start)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: start,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) setDialogState(() => start = picked);
+                },
+              ),
+              ListTile(
+                title: const Text('End Date'),
+                subtitle: Text(DateFormat('yyyy-MM-dd').format(end)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: end,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) setDialogState(() => end = picked);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+
+    if (saved != true) return;
+    try {
+      await api.createAcademicSession(
+        organizationId: id,
+        name: nameCtrl.text,
+        startDate: start,
+        endDate: end,
+      );
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _editSession(Map<String, dynamic> session) async {
+    final id = orgId;
+    if (id == null) return;
+    final nameCtrl = TextEditingController(text: session['name']);
+    DateTime start = DateTime.parse(session['start_date']);
+    DateTime end = DateTime.parse(session['end_date']);
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Edit Academic Session'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Session Name')),
+              const SizedBox(height: 16),
+              ListTile(
+                title: const Text('Start Date'),
+                subtitle: Text(DateFormat('yyyy-MM-dd').format(start)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: start,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) setDialogState(() => start = picked);
+                },
+              ),
+              ListTile(
+                title: const Text('End Date'),
+                subtitle: Text(DateFormat('yyyy-MM-dd').format(end)),
+                trailing: const Icon(Icons.calendar_today),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: end,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(2100),
+                  );
+                  if (picked != null) setDialogState(() => end = picked);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+
+    if (saved != true) return;
+    try {
+      await api.updateAcademicSession(
+        organizationId: id,
+        sessionId: session['id'].toString(),
+        name: nameCtrl.text,
+        startDate: start,
+        endDate: end,
+      );
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<void> _deleteSession(Map<String, dynamic> session) async {
+    final id = orgId;
+    if (id == null) return;
+    final confirm = await _confirmDialog('Delete Session', 'Are you sure you want to delete ${session['name']}?');
+    if (confirm != true) return;
+    try {
+      await api.deleteAcademicSession(organizationId: id, sessionId: session['id'].toString());
+      await _load();
+    } catch (e) {
+      _showError(e);
+    }
+  }
+
+  Future<bool?> _confirmDialog(String title, String body) async {
+    return await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<bool> _simpleDialog({
@@ -233,30 +429,107 @@ class _OrganizationAdminScreenState extends State<OrganizationAdminScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _section('Departments', departments),
+                  _section(
+                    title: 'Departments',
+                    items: departments,
+                    onEdit: (item) => _editDepartment(Map<String, dynamic>.from(item as Map)),
+                    onDelete: (item) => _deleteDepartment(Map<String, dynamic>.from(item as Map)),
+                    icon: Icons.account_tree_outlined,
+                  ),
                   const SizedBox(height: 16),
-                  _section('Academic Sessions', sessions),
+                  _section(
+                    title: 'Academic Sessions',
+                    items: sessions,
+                    onEdit: (item) => _editSession(Map<String, dynamic>.from(item as Map)),
+                    onDelete: (item) => _deleteSession(Map<String, dynamic>.from(item as Map)),
+                    icon: Icons.calendar_month_outlined,
+                    subtitleBuilder: (item) => '${(item as Map)['start_date']} to ${item['end_date']}',
+                  ),
+                  const SizedBox(height: 16),
+                  _membersSection(),
+                  const SizedBox(height: 32),
                 ],
               ],
             ),
     );
   }
 
-  Widget _section(String title, List<dynamic> items) {
+  Widget _section({
+    required String title,
+    required List<dynamic> items,
+    required Function(dynamic) onEdit,
+    required Function(dynamic) onDelete,
+    required IconData icon,
+    String Function(dynamic)? subtitleBuilder,
+  }) {
     return VirtualClassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary.withOpacity(0.5)),
+            ],
+          ),
+          const Divider(),
           if (items.isEmpty)
-            const Text('No items yet')
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text('No $title found.', style: const TextStyle(fontStyle: FontStyle.italic, color: Colors.grey)),
+            )
           else
             for (final item in items)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text((item as Map)['name']?.toString() ?? 'Untitled'),
+                title: Text((item as Map)['name']?.toString() ?? 'Untitled', style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: subtitleBuilder != null ? Text(subtitleBuilder(item)) : null,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(icon: const Icon(Icons.edit_outlined, size: 20), onPressed: () => onEdit(item)),
+                    IconButton(icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent), onPressed: () => onDelete(item)),
+                  ],
+                ),
               ),
+        ],
+      ),
+    );
+  }
+
+  Widget _membersSection() {
+    final theme = Theme.of(context);
+    return VirtualClassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Organization Members', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              Text('${members.length} total', style: theme.textTheme.bodySmall),
+            ],
+          ),
+          const Divider(),
+          if (members.isEmpty)
+            const Text('No members found.')
+          else
+            for (final member in members.take(10))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  child: Text((member as Map)['full_name']?.toString()[0] ?? 'U'),
+                ),
+                title: Text(member['full_name'] ?? 'Unknown'),
+                subtitle: Text('${member['email']} • ${member['role']}'),
+              ),
+          if (members.length > 10)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('...and ${members.length - 10} more', style: theme.textTheme.bodySmall),
+            ),
         ],
       ),
     );
