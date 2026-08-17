@@ -123,6 +123,19 @@ class UserSearchView(APIView):
         return Response(UserSerializer(users, many=True).data)
 
 
+class OrganizationMembersView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not request.user.organization_id:
+            return Response([])
+        users = User.objects.filter(
+            organization_id=request.user.organization_id,
+            is_active=True
+        ).order_by('role', 'first_name')
+        return Response(UserSerializer(users, many=True).data)
+
+
 class SupabaseGoogleLoginView(APIView):
     permission_classes = [AllowAny]
 

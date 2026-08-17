@@ -92,7 +92,11 @@ class OrganizationAdminCreateView(APIView):
 
 class DepartmentViewSet(viewsets.ModelViewSet):
     serializer_class = DepartmentSerializer
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsAuthenticated(), IsOrgAdmin()]
+        return [IsAuthenticated()]
 
     def get_queryset(self):
         org_id = self.kwargs.get('organization_pk')
@@ -112,7 +116,11 @@ class DepartmentViewSet(viewsets.ModelViewSet):
 
 class AcademicSessionViewSet(viewsets.ModelViewSet):
     serializer_class = AcademicSessionSerializer
-    permission_classes = [IsAuthenticated]
+
+    def get_permissions(self):
+        if self.action in ['create', 'update', 'partial_update', 'destroy']:
+            return [IsAuthenticated(), IsOrgAdmin()]
+        return [IsAuthenticated()]
 
     def get_queryset(self):
         org_id = self.kwargs.get('organization_pk')
