@@ -45,15 +45,10 @@ class ClassroomAvailableListView(generics.ListAPIView):
     serializer_class = ClassroomSerializer
 
     def get_queryset(self):
-        user = self.request.user
-        if not user.organization_id:
-            return Classroom.objects.none()
-
-        # All active classrooms in the same organization
+        # All active classrooms in the system
         return Classroom.objects.filter(
-            organization_id=user.organization_id,
             status=Classroom.Status.ACTIVE
-        ).select_related('created_by').order_by('name')
+        ).select_related('created_by', 'organization').order_by('name')
 
 
 class ClassroomDetailView(generics.RetrieveUpdateDestroyAPIView):

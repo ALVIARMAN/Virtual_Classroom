@@ -7,6 +7,7 @@ from enrollments.serializers import EnrollmentSerializer
 
 class ClassroomSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
+    organization_name = serializers.CharField(source='organization.name', read_only=True)
     my_enrollment_status = serializers.SerializerMethodField()
     logo_url = serializers.SerializerMethodField()
 
@@ -24,6 +25,7 @@ class ClassroomSerializer(serializers.ModelSerializer):
             'created_by',
             'created_by_name',
             'organization',
+            'organization_name',
             'department',
             'academic_session',
             'my_enrollment_status',
