@@ -27,9 +27,7 @@ class StudentPerformer {
   factory StudentPerformer.fromJson(Map<String, dynamic> json) => StudentPerformer(
         studentId: json['student_id'].toString(),
         studentName: json['student_name'] ?? '',
-        averagePercentage: json['average_percentage'] is num
-            ? (json['average_percentage'] as num).toDouble()
-            : 0,
+        averagePercentage: _toDouble(json['average_percentage']),
         gradedCount: json['graded_count'] is int ? json['graded_count'] as int : 0,
       );
 }
@@ -77,7 +75,7 @@ class PendingGradeItem {
         studentName: json['student_name'] ?? '',
         assignmentTitle: json['assignment_title'] ?? '',
         assignmentId: json['assignment_id'].toString(),
-        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : 100.0,
+        maxPoints: _toDouble(json['max_points'], 100.0),
         status: json['status'] ?? '',
       );
 }
@@ -95,8 +93,8 @@ class StudentMark {
 
   factory StudentMark.fromJson(Map<String, dynamic> json) => StudentMark(
         studentName: json['student_name'] ?? '',
-        points: json['points'] is num ? (json['points'] as num).toDouble() : 0,
-        percentage: json['percentage'] is num ? (json['percentage'] as num).toDouble() : 0,
+        points: _toDouble(json['points']),
+        percentage: _toDouble(json['percentage']),
       );
 }
 
@@ -124,13 +122,11 @@ class AssignmentStats {
   factory AssignmentStats.fromJson(Map<String, dynamic> json) => AssignmentStats(
         assignmentId: json['assignment_id'].toString(),
         assignmentTitle: json['assignment_title'] ?? '',
-        average: json['average'] is num ? (json['average'] as num).toDouble() : null,
-        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : 100.0,
-        averagePercentage: json['average_percentage'] is num
-            ? (json['average_percentage'] as num).toDouble()
-            : 0,
-        high: json['high'] is num ? (json['high'] as num).toDouble() : null,
-        low: json['low'] is num ? (json['low'] as num).toDouble() : null,
+        average: json['average'] != null ? _toDouble(json['average']) : null,
+        maxPoints: _toDouble(json['max_points'], 100.0),
+        averagePercentage: _toDouble(json['average_percentage']),
+        high: json['high'] != null ? _toDouble(json['high']) : null,
+        low: json['low'] != null ? _toDouble(json['low']) : null,
         studentMarks: (json['student_marks'] as List? ?? [])
             .map((e) => StudentMark.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
@@ -159,9 +155,7 @@ class GradeDashboard {
   final List<PendingGradeItem> pendingItems;
 
   factory GradeDashboard.fromJson(Map<String, dynamic> json) => GradeDashboard(
-        averagePercentage: json['average_percentage'] is num
-            ? (json['average_percentage'] as num).toDouble()
-            : 0,
+        averagePercentage: _toDouble(json['average_percentage']),
         topPerformers: (json['top_performers'] as List? ?? [])
             .map((e) => StudentPerformer.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
@@ -183,3 +177,11 @@ class GradeDashboard {
             .toList(),
       );
 }
+
+double _toDouble(dynamic value, [double defaultValue = 0.0]) {
+  if (value == null) return defaultValue;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? defaultValue;
+  return defaultValue;
+}
+

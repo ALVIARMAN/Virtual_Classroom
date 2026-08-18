@@ -47,7 +47,7 @@ class Assignment {
         classroomId: json['classroom'].toString(),
         title: json['title'] ?? '',
         description: json['description'] ?? '',
-        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : 100.0,
+        maxPoints: _toDouble(json['max_points'], 100.0),
         deadline: _date(json['deadline']),
         status: json['status'] ?? 'PUBLISHED',
         authorName: json['author_name'] ?? '',
@@ -87,10 +87,8 @@ class Submission {
         assignmentId: json['assignment'].toString(),
         studentName: json['student_name'] ?? '',
         status: json['status'] ?? '',
-        pointsAwarded: json['points_awarded'] is num
-            ? (json['points_awarded'] as num).toDouble()
-            : null,
-        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : null,
+        pointsAwarded: json['points_awarded'] != null ? _toDouble(json['points_awarded']) : null,
+        maxPoints: json['max_points'] != null ? _toDouble(json['max_points']) : null,
         feedback: json['feedback'] ?? '',
         gradeStatus: json['grade_status'] ?? '',
         submittedAt: _date(json['submitted_at']),
@@ -251,13 +249,11 @@ class GradeTrendPoint {
   });
 
   factory GradeTrendPoint.fromJson(Map<String, dynamic> json) {
-    final points = json['value'] is num
-        ? json['value'] as num
-        : (json['points_awarded'] is num ? json['points_awarded'] as num : 0);
-    final maxPoints = json['max_points'] is num ? json['max_points'] as num : 100;
-    final percentage = json['percentage'] is num
-        ? json['percentage'] as num
-        : (maxPoints > 0 ? (points / maxPoints) * 100 : 0);
+    final points = _toDouble(json['value'] ?? json['points_awarded']);
+    final maxPoints = _toDouble(json['max_points'], 100.0);
+    final percentage = json['percentage'] != null
+        ? _toDouble(json['percentage'])
+        : (maxPoints > 0 ? (points / maxPoints) * 100 : 0.0);
     return GradeTrendPoint(
       label: (json['label'] ??
               json['title'] ??
@@ -270,6 +266,13 @@ class GradeTrendPoint {
       percentage: percentage,
     );
   }
+}
+
+double _toDouble(dynamic value, [double defaultValue = 0.0]) {
+  if (value == null) return defaultValue;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? defaultValue;
+  return defaultValue;
 }
 
 DateTime? _date(dynamic value) {
