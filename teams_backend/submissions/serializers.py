@@ -42,7 +42,7 @@ class SubmissionSerializer(serializers.ModelSerializer):
 
 
 class GradeSubmissionSerializer(serializers.Serializer):
-    points_awarded = serializers.IntegerField(min_value=0)
+    points_awarded = serializers.DecimalField(min_value=0, max_digits=6, decimal_places=2)
     feedback = serializers.CharField(required=False, allow_blank=True, default='')
     status = serializers.ChoiceField(
         choices=[Submission.Status.GRADED, Submission.Status.REWORK],

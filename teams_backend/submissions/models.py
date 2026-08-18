@@ -37,7 +37,7 @@ class Submission(TimestampedModel):
     )
     submitted_at = models.DateTimeField(default=timezone.now)
     feedback = models.TextField(blank=True, default='')
-    points_awarded = models.IntegerField(null=True, blank=True)
+    points_awarded = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     graded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

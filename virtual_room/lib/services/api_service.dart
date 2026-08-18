@@ -458,7 +458,7 @@ class ApiService {
     required String title,
     required String description,
     required DateTime deadline,
-    int maxPoints = 100,
+    num maxPoints = 100,
     String status = 'PUBLISHED',
   }) async {
     try {
@@ -481,7 +481,7 @@ class ApiService {
     String? title,
     String? description,
     DateTime? deadline,
-    int? maxPoints,
+    num? maxPoints,
     String? status,
   }) async {
     try {
@@ -589,7 +589,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> gradeSubmission({
     required String submissionId,
-    required int pointsAwarded,
+    required num pointsAwarded,
     String feedback = '',
     String status = 'GRADED',
     bool publish = true,

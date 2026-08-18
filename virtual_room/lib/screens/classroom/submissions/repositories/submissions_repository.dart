@@ -21,7 +21,7 @@ class SubmissionsRepository {
 
   Future<void> gradeSubmission({
     required String submissionId,
-    required int pointsAwarded,
+    required num pointsAwarded,
     String feedback = '',
     bool publish = true,
   }) =>

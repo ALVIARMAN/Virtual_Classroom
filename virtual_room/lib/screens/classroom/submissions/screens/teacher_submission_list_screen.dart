@@ -79,7 +79,7 @@ class TeacherSubmissionListScreen extends ConsumerWidget {
           children: [
             TextField(
               controller: pointsCtrl,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: 'Points out of ${assignment.maxPoints}'),
             ),
             TextField(
@@ -100,7 +100,7 @@ class TeacherSubmissionListScreen extends ConsumerWidget {
     try {
       await ref.read(submissionsRepositoryProvider).gradeSubmission(
             submissionId: submission.id,
-            pointsAwarded: int.tryParse(pointsCtrl.text) ?? 0,
+            pointsAwarded: double.tryParse(pointsCtrl.text) ?? 0.0,
             feedback: feedbackCtrl.text,
           );
       await ref.read(submissionsProvider(assignment.id).notifier).refresh();

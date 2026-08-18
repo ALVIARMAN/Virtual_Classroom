@@ -13,7 +13,7 @@ class SubmissionRow extends StatelessWidget {
   });
 
   final Submission submission;
-  final int maxPoints;
+  final num maxPoints;
   final VoidCallback onGrade;
   final VoidCallback? onTap;
 

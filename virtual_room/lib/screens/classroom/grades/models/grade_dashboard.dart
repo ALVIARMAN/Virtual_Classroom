@@ -69,7 +69,7 @@ class PendingGradeItem {
   final String studentName;
   final String assignmentTitle;
   final String assignmentId;
-  final int maxPoints;
+  final double maxPoints;
   final String status;
 
   factory PendingGradeItem.fromJson(Map<String, dynamic> json) => PendingGradeItem(
@@ -77,7 +77,7 @@ class PendingGradeItem {
         studentName: json['student_name'] ?? '',
         assignmentTitle: json['assignment_title'] ?? '',
         assignmentId: json['assignment_id'].toString(),
-        maxPoints: json['max_points'] is int ? json['max_points'] as int : 100,
+        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : 100.0,
         status: json['status'] ?? '',
       );
 }
@@ -115,22 +115,22 @@ class AssignmentStats {
   final String assignmentId;
   final String assignmentTitle;
   final double? average;
-  final int maxPoints;
+  final double maxPoints;
   final double averagePercentage;
-  final int? high;
-  final int? low;
+  final double? high;
+  final double? low;
   final List<StudentMark> studentMarks;
 
   factory AssignmentStats.fromJson(Map<String, dynamic> json) => AssignmentStats(
         assignmentId: json['assignment_id'].toString(),
         assignmentTitle: json['assignment_title'] ?? '',
         average: json['average'] is num ? (json['average'] as num).toDouble() : null,
-        maxPoints: json['max_points'] is int ? json['max_points'] as int : 100,
+        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : 100.0,
         averagePercentage: json['average_percentage'] is num
             ? (json['average_percentage'] as num).toDouble()
             : 0,
-        high: json['high'] is int ? json['high'] as int : null,
-        low: json['low'] is int ? json['low'] as int : null,
+        high: json['high'] is num ? (json['high'] as num).toDouble() : null,
+        low: json['low'] is num ? (json['low'] as num).toDouble() : null,
         studentMarks: (json['student_marks'] as List? ?? [])
             .map((e) => StudentMark.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),

@@ -25,7 +25,7 @@ class AssignmentsRepository {
     required String title,
     required String description,
     required DateTime deadline,
-    int maxPoints = 100,
+    num maxPoints = 100,
     String status = 'PUBLISHED',
   }) async {
     final res = await _api.createAssignment(
@@ -44,7 +44,7 @@ class AssignmentsRepository {
     String? title,
     String? description,
     DateTime? deadline,
-    int? maxPoints,
+    num? maxPoints,
     String? status,
   }) async {
     final res = await _api.updateAssignment(

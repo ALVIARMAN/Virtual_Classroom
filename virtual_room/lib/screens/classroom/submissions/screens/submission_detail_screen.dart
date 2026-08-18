@@ -127,7 +127,7 @@ class _SubmissionDetailScreenState extends ConsumerState<SubmissionDetailScreen>
           children: [
             TextField(
               controller: pointsCtrl,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: 'Points out of ${widget.assignment.maxPoints}',
               ),
@@ -150,7 +150,7 @@ class _SubmissionDetailScreenState extends ConsumerState<SubmissionDetailScreen>
     try {
       await ref.read(submissionsRepositoryProvider).gradeSubmission(
             submissionId: _submission.id,
-            pointsAwarded: int.tryParse(pointsCtrl.text) ?? 0,
+            pointsAwarded: double.tryParse(pointsCtrl.text) ?? 0.0,
             feedback: feedbackCtrl.text,
           );
       await _refreshSubmission();

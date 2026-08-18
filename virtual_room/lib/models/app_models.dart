@@ -24,7 +24,7 @@ class Assignment {
   final String classroomId;
   final String title;
   final String description;
-  final int maxPoints;
+  final double maxPoints;
   final DateTime? deadline;
   final String status;
   final String authorName;
@@ -47,7 +47,7 @@ class Assignment {
         classroomId: json['classroom'].toString(),
         title: json['title'] ?? '',
         description: json['description'] ?? '',
-        maxPoints: json['max_points'] is int ? json['max_points'] as int : 100,
+        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : 100.0,
         deadline: _date(json['deadline']),
         status: json['status'] ?? 'PUBLISHED',
         authorName: json['author_name'] ?? '',
@@ -62,7 +62,7 @@ class Submission {
   final String assignmentId;
   final String studentName;
   final String status;
-  final int? pointsAwarded;
+  final double? pointsAwarded;
   final String feedback;
   final String gradeStatus;
   final DateTime? submittedAt;
@@ -85,8 +85,8 @@ class Submission {
         assignmentId: json['assignment'].toString(),
         studentName: json['student_name'] ?? '',
         status: json['status'] ?? '',
-        pointsAwarded: json['points_awarded'] is int
-            ? json['points_awarded'] as int
+        pointsAwarded: json['points_awarded'] is num
+            ? (json['points_awarded'] as num).toDouble()
             : null,
         feedback: json['feedback'] ?? '',
         gradeStatus: json['grade_status'] ?? '',

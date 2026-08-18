@@ -118,7 +118,7 @@ class _AssignmentCreateScreenState extends ConsumerState<AssignmentCreateScreen>
           title: _titleCtrl.text.trim(),
           description: _instructionsCtrl.text.trim(),
           deadline: _deadlineDateTime,
-          maxPoints: int.tryParse(_pointsCtrl.text) ?? 100,
+          maxPoints: double.tryParse(_pointsCtrl.text) ?? 100.0,
           status: status,
         );
         assignmentId = updated.id;
@@ -128,7 +128,7 @@ class _AssignmentCreateScreenState extends ConsumerState<AssignmentCreateScreen>
           title: _titleCtrl.text.trim(),
           description: _instructionsCtrl.text.trim(),
           deadline: _deadlineDateTime,
-          maxPoints: int.tryParse(_pointsCtrl.text) ?? 100,
+          maxPoints: double.tryParse(_pointsCtrl.text) ?? 100.0,
           status: status,
         );
         assignmentId = created.id;
@@ -286,14 +286,14 @@ class _AssignmentCreateScreenState extends ConsumerState<AssignmentCreateScreen>
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _pointsCtrl,
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Points',
                       border: OutlineInputBorder(),
                       suffixText: 'pts',
                     ),
                     validator: (v) {
-                      final points = int.tryParse(v ?? '');
+                      final points = double.tryParse(v ?? '');
                       if (points == null || points <= 0) return 'Enter a valid point value';
                       return null;
                     },

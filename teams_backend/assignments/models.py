@@ -21,7 +21,7 @@ class Assignment(TimestampedModel):
     )
     title = models.CharField(max_length=255)
     description = models.TextField()
-    max_points = models.IntegerField(default=100)
+    max_points = models.DecimalField(max_digits=6, decimal_places=2, default=100.0)
     deadline = models.DateTimeField()
     scheduled_for = models.DateTimeField(null=True, blank=True)
     status = models.CharField(

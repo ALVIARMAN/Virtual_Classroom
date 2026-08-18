@@ -43,7 +43,7 @@ class _BulkGradeScreenState extends ConsumerState<BulkGradeScreen> {
     try {
       await ref.read(submissionsRepositoryProvider).gradeSubmission(
             submissionId: item.submissionId,
-            pointsAwarded: int.tryParse(_points(item).text) ?? 0,
+            pointsAwarded: double.tryParse(_points(item).text) ?? 0.0,
             feedback: _feedback(item).text,
           );
       ref.invalidate(teacherGradeDashboardProvider(widget.classId));
@@ -99,7 +99,7 @@ class _BulkGradeScreenState extends ConsumerState<BulkGradeScreen> {
                       Expanded(
                         child: TextField(
                           controller: _points(item),
-                          keyboardType: TextInputType.number,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           decoration: InputDecoration(
                             labelText: 'Points / ${item.maxPoints}',
                             border: const OutlineInputBorder(),
