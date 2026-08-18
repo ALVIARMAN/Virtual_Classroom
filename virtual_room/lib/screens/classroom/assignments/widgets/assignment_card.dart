@@ -10,11 +10,13 @@ class AssignmentCard extends StatelessWidget {
     required this.assignment,
     required this.actions,
     this.statusLabel,
+    this.scoreLabel,
   });
 
   final Assignment assignment;
   final List<Widget> actions;
   final String? statusLabel;
+  final String? scoreLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +29,15 @@ class AssignmentCard extends StatelessWidget {
               Expanded(
                 child: Text(assignment.title, style: Theme.of(context).textTheme.titleMedium),
               ),
-              if (statusLabel != null)
+              if (statusLabel != null || scoreLabel != null)
                 Chip(
-                  label: Text(statusLabel!),
+                  label: Text(scoreLabel ?? statusLabel!),
+                  backgroundColor: scoreLabel != null 
+                    ? Theme.of(context).colorScheme.primaryContainer 
+                    : null,
+                  labelStyle: scoreLabel != null 
+                    ? TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer, fontWeight: FontWeight.bold) 
+                    : null,
                   visualDensity: VisualDensity.compact,
                 ),
             ],

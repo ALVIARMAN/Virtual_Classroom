@@ -16,6 +16,12 @@ class SubmissionFileSerializer(serializers.ModelSerializer):
 class SubmissionSerializer(serializers.ModelSerializer):
     files = SubmissionFileSerializer(many=True, read_only=True)
     student_name = serializers.CharField(source='student.full_name', read_only=True)
+    max_points = serializers.DecimalField(
+        source='assignment.max_points',
+        max_digits=6,
+        decimal_places=2,
+        read_only=True,
+    )
 
     class Meta:
         model = Submission
@@ -28,6 +34,7 @@ class SubmissionSerializer(serializers.ModelSerializer):
             'submitted_at',
             'feedback',
             'points_awarded',
+            'max_points',
             'graded_by',
             'graded_at',
             'grade_status',

@@ -185,13 +185,25 @@ class ClassroomGradeDashboardView(APIView):
 
         class_avg_pct = round(total_pct / valid_assignments, 1) if valid_assignments > 0 else 0
 
-        # Pending grading count
-        pending_count = Submission.objects.filter(
+        # Pending grading items
+        pending_submissions = Submission.objects.filter(
             assignment__classroom=classroom,
             status__in=[Submission.Status.SUBMITTED, Submission.Status.LATE],
         ).exclude(
             grade_status=Submission.GradeStatus.PUBLISHED,
-        ).count()
+        ).select_related('student', 'assignment')
+
+        pending_items = [
+            {
+                'submission_id': s.id,
+                'student_name': s.student.full_name,
+                'assignment_id': s.assignment_id,
+                'assignment_title': s.assignment.title,
+                'max_points': s.assignment.max_points,
+                'status': s.status,
+            }
+            for s in pending_submissions
+        ]
 
         return Response({
             'classroom_id': classroom.id,
@@ -201,7 +213,8 @@ class ClassroomGradeDashboardView(APIView):
             'grade_distribution': distribution,
             'per_assignment_stats': per_assignment,
             'missing_submissions': missing[:50],
-            'pending_count': pending_count,
+            'pending_count': len(pending_items),
+            'pending_items': pending_items,
         })
 
 

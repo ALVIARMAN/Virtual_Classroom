@@ -146,6 +146,7 @@ class GradeDashboard {
     required this.missingSubmissions,
     required this.perAssignmentStats,
     required this.pendingCount,
+    this.pendingItems = const [],
   });
 
   final double averagePercentage;
@@ -155,6 +156,7 @@ class GradeDashboard {
   final List<MissingSubmission> missingSubmissions;
   final List<AssignmentStats> perAssignmentStats;
   final int pendingCount;
+  final List<PendingGradeItem> pendingItems;
 
   factory GradeDashboard.fromJson(Map<String, dynamic> json) => GradeDashboard(
         averagePercentage: json['average_percentage'] is num
@@ -176,5 +178,8 @@ class GradeDashboard {
             .map((e) => AssignmentStats.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList(),
         pendingCount: json['pending_count'] is int ? json['pending_count'] as int : 0,
+        pendingItems: (json['pending_items'] as List? ?? [])
+            .map((e) => PendingGradeItem.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
       );
 }

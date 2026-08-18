@@ -63,6 +63,7 @@ class Submission {
   final String studentName;
   final String status;
   final double? pointsAwarded;
+  final double? maxPoints;
   final String feedback;
   final String gradeStatus;
   final DateTime? submittedAt;
@@ -74,6 +75,7 @@ class Submission {
     required this.studentName,
     required this.status,
     required this.pointsAwarded,
+    this.maxPoints,
     required this.feedback,
     required this.gradeStatus,
     this.submittedAt,
@@ -88,6 +90,7 @@ class Submission {
         pointsAwarded: json['points_awarded'] is num
             ? (json['points_awarded'] as num).toDouble()
             : null,
+        maxPoints: json['max_points'] is num ? (json['max_points'] as num).toDouble() : null,
         feedback: json['feedback'] ?? '',
         gradeStatus: json['grade_status'] ?? '',
         submittedAt: _date(json['submitted_at']),

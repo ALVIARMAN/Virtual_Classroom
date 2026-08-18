@@ -286,6 +286,9 @@ class _StudentAssignmentsBodyState extends ConsumerState<_StudentAssignmentsBody
               child: AssignmentCard(
                 assignment: item.assignment,
                 statusLabel: bucket.name,
+                scoreLabel: item.submission?.pointsAwarded != null 
+                  ? 'Score: ${item.submission!.pointsAwarded} / ${item.assignment.maxPoints}' 
+                  : null,
                 actions: [
                   FilledButton.icon(
                     onPressed: () => Navigator.push(

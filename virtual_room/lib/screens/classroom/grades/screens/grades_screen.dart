@@ -13,6 +13,7 @@ import '../models/grade_dashboard.dart';
 import '../providers/grades_provider.dart';
 import '../widgets/grade_distribution_chart.dart';
 import '../widgets/grade_trend_chart.dart';
+import 'bulk_grade_screen.dart';
 
 class GradesScreen extends ConsumerWidget {
   const GradesScreen({super.key, required this.classId});
@@ -121,7 +122,7 @@ class _TeacherGrades extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text('Average: ${stats.averagePercentage}%'),
-                          Text('High: ${stats.high ?? '-'} | Low: ${stats.low ?? '-'}'),
+                          Text('High: ${stats.high ?? '-'} / ${stats.maxPoints} | Low: ${stats.low ?? '-'} / ${stats.maxPoints}'),
                         ],
                       ),
                       children: [
@@ -142,7 +143,7 @@ class _TeacherGrades extends ConsumerWidget {
                                 dense: true,
                                 title: Text(mark.studentName),
                                 trailing: Text(
-                                  '${mark.points} pts (${mark.percentage}%)',
+                                  '${mark.points} / ${stats.maxPoints} pts (${mark.percentage}%)',
                                   style: const TextStyle(fontWeight: FontWeight.w500),
                                 ),
                               );
@@ -166,13 +167,22 @@ class _TeacherGrades extends ConsumerWidget {
             const SizedBox(height: 16),
             if (data.pendingCount > 0)
               Card(
+                color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
                 child: ListTile(
-                  leading: const Icon(Icons.fact_check_outlined),
-                  title: const Text('Go to Submissions'),
+                  leading: Icon(Icons.fact_check_outlined, color: Theme.of(context).colorScheme.primary),
+                  title: const Text('Go to Bulk Grading', style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text('${data.pendingCount} submissions waiting'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
-                    // Navigate to submissions tab if possible or just use existing logic
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BulkGradeScreen(
+                          classId: classId,
+                          pending: data.pendingItems,
+                        ),
+                      ),
+                    );
                   },
                 ),
               ),

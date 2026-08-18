@@ -124,7 +124,7 @@ class _StudentSubmissionsHub extends ConsumerWidget {
                     title: Text(item.assignment.title),
                     subtitle: Text(
                       '${item.submission!.status} • ${item.submission!.files.length} files'
-                      '${item.submission!.pointsAwarded != null ? ' • ${item.submission!.pointsAwarded}/${item.assignment.maxPoints}' : ''}',
+                      ' • ${item.submission!.pointsAwarded ?? '-'}/${item.assignment.maxPoints} pts',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
