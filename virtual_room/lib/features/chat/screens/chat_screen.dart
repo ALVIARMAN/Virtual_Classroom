@@ -5,9 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/app_config.dart';
-import '../../../core/style/virtual_class_theme.dart';
 import '../../../screens/meeting/call_screen.dart';
-import '../../../screens/meeting/incoming_call_screen.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/websocket_service.dart';
 import '../../../models/user.dart';
@@ -566,31 +564,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             : isWide
                 ? Row(
                     children: [
-                      _conversationPane(),
+                      _conversationPane(isWide: isWide),
                       const VerticalDivider(width: 1),
                       Expanded(child: _threadPane()),
                     ],
                   )
                 : selected == null
-                    ? _conversationPane(showAppBar: true)
+                    ? _conversationPane(showAppBar: true, isWide: isWide)
                     : _threadPane(showBack: true),
       ),
     );
   }
 
-  Widget _conversationPane({bool showAppBar = false}) {
+  Widget _conversationPane({bool showAppBar = false, required bool isWide}) {
     final filtered = _filteredConversations;
     final theme = Theme.of(context);
 
-    return ColoredBox(
-      color: theme.colorScheme.surface,
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: isWide ? Border(right: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.5)) : null,
+      ),
       child: SizedBox(
-        width: showAppBar ? double.infinity : 360,
+        width: showAppBar ? double.infinity : 320,
         child: Column(
           children: [
             if (showAppBar)
               AppBar(
-                backgroundColor: Colors.indigo,
+                flexibleSpace: const HeaderGradient(),
                 title: const Text(
                   'Chats',
                   style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
@@ -601,8 +602,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     icon: Icons.add_circle_outline,
                     onPressed: _openNewChat,
                     tooltip: 'New Chat',
-
-
                   ),
                   AppBarAction(
                     icon: Icons.refresh,
@@ -614,7 +613,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               )
             else
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 16, 12),
+                padding: const EdgeInsets.fromLTRB(20, 24, 12, 8),
                 child: Row(
                   children: [
                     Expanded(
@@ -622,12 +621,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         'Chats',
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                     ),
                     IconButton(
                       onPressed: _openNewChat,
                       icon: const Icon(Icons.add_circle_outline),
+                      color: theme.colorScheme.primary,
                     ),
                     IconButton(
                       onPressed: _loadConversations,
@@ -637,28 +638,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: SearchBar(
                 controller: conversationSearchCtrl,
-                hintText: 'Search chats',
+                hintText: 'Search chats or contacts',
                 leading: const Icon(Icons.search, size: 20),
                 elevation: const WidgetStatePropertyAll(0),
-                backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surfaceContainerLow),
+                backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surfaceContainerHigh),
+                padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
               ),
             ),
             Expanded(
               child: ListView(
+                padding: const EdgeInsets.only(top: 4),
                 children: [
                   if (filtered.isEmpty && searchUsersResult.isEmpty)
                     Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          conversations.isEmpty
-                              ? 'No chats yet.\nTap + to start messaging.'
-                              : 'No matching chats',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                        padding: const EdgeInsets.all(40),
+                        child: Column(
+                          children: [
+                            Icon(Icons.chat_bubble_outline, size: 48, color: theme.colorScheme.outlineVariant),
+                            const SizedBox(height: 16),
+                            Text(
+                              conversations.isEmpty
+                                  ? 'No chats yet.\nTap + to start messaging.'
+                                  : 'No matching chats',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -667,26 +676,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   if (filtered.isNotEmpty) ...[
                     ...filtered.map((conversation) {
                       final active = conversation.id == selected?.id;
+                      final unread = conversation.unreadCount > 0;
                       return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         child: ListTile(
                           selected: active,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
+                          selectedTileColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
                           leading: ChatAvatar(
                             name: conversation.title,
                             imageUrl: conversation.avatarUrl,
                             isGroup: conversation.type == 'GROUP',
-                            radius: 28,
+                            radius: 26,
                           ),
                           title: Text(
                             conversation.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontWeight: conversation.unreadCount > 0
-                                  ? FontWeight.bold
-                                  : FontWeight.w600,
+                              fontWeight: unread ? FontWeight.bold : FontWeight.w600,
+                              fontSize: 15,
+                              color: active ? theme.colorScheme.onPrimaryContainer : theme.colorScheme.onSurface,
                             ),
                           ),
                           subtitle: Text(
@@ -694,9 +704,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: conversation.unreadCount > 0
-                                  ? theme.colorScheme.onSurface
+                              fontSize: 13,
+                              color: unread
+                                  ? theme.colorScheme.primary
                                   : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: unread ? FontWeight.w500 : FontWeight.normal,
                             ),
                           ),
                           trailing: Column(
@@ -707,21 +719,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 _formatListTime(conversation.lastMessage?.createdAt),
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: conversation.unreadCount > 0
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  color: conversation.unreadCount > 0
+                                  fontWeight: unread ? FontWeight.bold : FontWeight.normal,
+                                  color: unread
                                       ? theme.colorScheme.primary
                                       : theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              if (conversation.unreadCount > 0) ...[
+                              if (unread) ...[
                                 const SizedBox(height: 6),
                                 Badge(
+                                  backgroundColor: theme.colorScheme.primary,
                                   label: Text(
                                     conversation.unreadCount > 99
                                         ? '99+'
                                         : conversation.unreadCount.toString(),
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
                                   ),
                                 ),
                               ],
@@ -786,25 +798,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final theme = Theme.of(context);
 
     if (conversation == null) {
-      return ColoredBox(
+      return Container(
         color: theme.colorScheme.surface,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.forum_outlined, size: 72, color: theme.colorScheme.outline.withValues(alpha: 0.3)),
-              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.forum_rounded,
+                  size: 80,
+                  color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                ),
+              ),
+              const SizedBox(height: 24),
               Text(
                 'Virtual Room Chat',
-                style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
                       color: theme.colorScheme.onSurface,
                     ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 'Select a conversation to start messaging',
-                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -815,39 +840,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Column(
       children: [
         AppBar(
+          flexibleSpace: const HeaderGradient(),
           leading: showBack
               ? AppBarAction(
                   icon: Icons.arrow_back,
                   onPressed: () => setState(() => selected = null),
                 )
-              : Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: ChatAvatar(
-                    name: conversation.title,
-                    imageUrl: conversation.avatarUrl,
-                    isGroup: conversation.type == 'GROUP',
+              : Center(
+                child: Padding(
+                    padding: const EdgeInsets.only(left: 16),
+                    child: ChatAvatar(
+                      name: conversation.title,
+                      imageUrl: conversation.avatarUrl,
+                      isGroup: conversation.type == 'GROUP',
+                      radius: 20,
+                    ),
                   ),
-                ),
-
-
-
-          backgroundColor: Colors.indigo,
-
-
-
+              ),
           title: InkWell(
             onTap: () {}, // Show contact/group info
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     conversation.title,
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
+                      fontSize: 17,
                     ),
                   ),
                   Text(
@@ -856,8 +881,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         : conversation.type == 'GROUP'
                             ? 'Group chat'
                             : 'Online',
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: TextStyle(
+                      fontSize: 12,
                       color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: typingText.isNotEmpty ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                 ],
@@ -866,20 +893,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
           actions: [
             AppBarAction(
-              icon: Icons.call_outlined,
+              icon: Icons.call_rounded,
               onPressed: () => _startCall(false),
               tooltip: 'Audio call',
             ),
             AppBarAction(
-              icon: Icons.videocam_outlined,
+              icon: Icons.videocam_rounded,
               onPressed: () => _startCall(true),
               tooltip: 'Video call',
             ),
             AppBarAction(
-              icon: Icons.more_vert,
+              icon: Icons.more_vert_rounded,
               onPressed: () {},
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
           ],
         ),
         Expanded(
@@ -892,13 +919,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.chat_bubble_outline,
-                                size: 48, color: theme.colorScheme.outlineVariant),
+                            Icon(Icons.chat_bubble_outline_rounded,
+                                size: 64, color: theme.colorScheme.outlineVariant),
                             const SizedBox(height: 16),
                             Text(
                               'No messages yet.\nSay hello!',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 16,
+                              ),
                             ),
                           ],
                         ),
@@ -906,7 +936,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     : ListView.builder(
                         controller: scrollCtrl,
                         reverse: true,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                         itemCount: messages.length,
                         itemBuilder: (context, index) {
                           final message = messages[index];
@@ -917,12 +947,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               if (_showDateHeader(index) && message.createdAt != null)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(vertical: 24),
-                                  child: Text(
-                                    _formatDateHeader(message.createdAt!),
-                                    style: theme.textTheme.labelMedium?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.5,
+                                  child: Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        _formatDateHeader(message.createdAt!),
+                                        style: theme.textTheme.labelMedium?.copyWith(
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -932,7 +970,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   constraints: BoxConstraints(
                                     maxWidth: isWideScreen
                                         ? 550
-                                        : MediaQuery.of(context).size.width * 0.82,
+                                        : MediaQuery.of(context).size.width * 0.85,
                                   ),
                                   child: ChatMessageBubble(
                                     message: message,
@@ -954,25 +992,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           LinearProgressIndicator(
             minHeight: 2,
             backgroundColor: theme.colorScheme.surfaceContainerLow,
+            valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
           ),
         if (editingMessage != null)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+              border: Border(top: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.2))),
+            ),
             child: Row(
               children: [
-                const Icon(Icons.edit, size: 16),
-                const SizedBox(width: 8),
+                Icon(Icons.edit_rounded, size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Editing: ${editingMessage!.content}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
+                    style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 16),
+                  icon: const Icon(Icons.close_rounded, size: 18),
                   onPressed: () => setState(() {
                     editingMessage = null;
                     messageCtrl.clear();
@@ -995,11 +1037,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 margin: const EdgeInsets.only(bottom: 2),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHigh,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: IconButton(
                   onPressed: uploading || sending ? null : _pickAttachment,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.add_rounded),
                   color: theme.colorScheme.primary,
                   tooltip: 'Attach file',
                 ),
@@ -1013,7 +1055,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   minLines: 1,
                   onChanged: (_) => _typing(),
                   decoration: InputDecoration(
-                    hintText: 'Message...',
+                    hintText: 'Type a message...',
                     filled: true,
                     fillColor: theme.colorScheme.surfaceContainerLow,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -1021,20 +1063,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       borderRadius: BorderRadius.circular(24),
                       borderSide: BorderSide.none,
                     ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.3), width: 1),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+              Container(
                 margin: const EdgeInsets.only(bottom: 2),
                 child: FloatingActionButton.small(
                   onPressed: sending || uploading ? null : () => _send(),
-                  elevation: 0,
+                  elevation: 2,
                   highlightElevation: 0,
                   backgroundColor: theme.colorScheme.primary,
                   foregroundColor: theme.colorScheme.onPrimary,
-                  shape: const CircleBorder(),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: sending
                       ? SizedBox(
                           width: 20,
@@ -1044,7 +1089,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             color: theme.colorScheme.onPrimary,
                           ),
                         )
-                      : const Icon(Icons.send_rounded, size: 18),
+                      : const Icon(Icons.send_rounded, size: 20),
                 ),
               ),
             ],

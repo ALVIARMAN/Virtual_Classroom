@@ -106,8 +106,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
         actions: [
           TextButton.icon(
             onPressed: startingChat ? null : _openCreateGroup,
-            icon: const Icon(Icons.group_add_outlined, color: Colors.white),
-            label: const Text('New group', style: TextStyle(color: Colors.white)),
+            icon: const Icon(Icons.group_add_rounded, color: Colors.white),
+            label: const Text('New group', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 8),
         ],
@@ -115,13 +115,14 @@ class _NewChatScreenState extends State<NewChatScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: SearchBar(
               controller: searchCtrl,
               hintText: 'Search name or email',
-              leading: const Icon(Icons.search, size: 20),
+              leading: const Icon(Icons.search_rounded, size: 22),
               elevation: const WidgetStatePropertyAll(0),
-              backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surfaceContainerLow),
+              backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surfaceContainerHigh),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
               trailing: searchCtrl.text.isNotEmpty
                   ? [
                       IconButton(
@@ -129,7 +130,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
                           searchCtrl.clear();
                           _loadUsers();
                         },
-                        icon: const Icon(Icons.close, size: 20),
+                        icon: const Icon(Icons.close_rounded, size: 20),
                       ),
                     ]
                   : null,
@@ -143,17 +144,21 @@ class _NewChatScreenState extends State<NewChatScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.person_search_outlined,
-                                size: 48, color: theme.colorScheme.outlineVariant),
+                            Icon(Icons.person_search_rounded,
+                                size: 64, color: theme.colorScheme.outlineVariant),
                             const SizedBox(height: 16),
                             Text(
                               'No contacts found',
-                              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontSize: 16,
+                              ),
                             ),
                           ],
                         ),
                       )
                     : ListView.builder(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         itemCount: users.length,
                         itemBuilder: (context, index) {
                           final user = users[index];
@@ -164,9 +169,12 @@ class _NewChatScreenState extends State<NewChatScreen> {
                               leading: ChatAvatar(
                                 name: user.fullName,
                                 imageUrl: user.avatarUrl,
-                                radius: 24,
+                                radius: 26,
                               ),
-                              title: Text(user.fullName),
+                              title: Text(
+                                user.fullName,
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
                               subtitle: Text(user.email),
                               onTap: startingChat ? null : () => _startDirectChat(user),
                             ),

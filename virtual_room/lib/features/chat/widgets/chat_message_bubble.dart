@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/chat_models.dart';
-import '../../../widgets/virtual_class_avatar.dart';
+import 'chat_avatar.dart';
 import '../../../screens/classroom/shared/screens/file_preview_screen.dart';
 import '../../../screens/classroom/shared/services/classroom_file_service.dart';
 
@@ -14,8 +14,6 @@ class ChatMessageBubble extends StatelessWidget {
     required this.message,
     required this.isMe,
     required this.showSenderName,
-    this.sentColor = const Color(0xFFDCF8C6),
-    this.receivedColor = Colors.white,
     this.fileService = const ClassroomFileService(),
     this.onEdit,
     this.onDelete,
@@ -25,8 +23,6 @@ class ChatMessageBubble extends StatelessWidget {
   final ChatMessage message;
   final bool isMe;
   final bool showSenderName;
-  final Color sentColor;
-  final Color receivedColor;
   final ClassroomFileService fileService;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -44,10 +40,10 @@ class ChatMessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isMe) ...[
-            VirtualClassAvatar(
+            ChatAvatar(
               name: message.senderName,
               imageUrl: message.senderAvatarUrl,
-              radius: 16,
+              radius: 14,
             ),
             const SizedBox(width: 8),
           ],
@@ -55,14 +51,16 @@ class ChatMessageBubble extends StatelessWidget {
             child: GestureDetector(
               onLongPress: () => _showContextMenu(context),
               child: Container(
-                margin: const EdgeInsets.only(bottom: 4),
-                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
+                margin: const EdgeInsets.only(bottom: 2),
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
                 child: Column(
                   crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                   children: [
                     Container(
                       decoration: BoxDecoration(
-                        color: isMe ? colorScheme.primaryContainer : colorScheme.surfaceContainerLow,
+                        color: isMe 
+                            ? colorScheme.primary 
+                            : colorScheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(20),
                           topRight: const Radius.circular(20),
@@ -70,11 +68,12 @@ class ChatMessageBubble extends StatelessWidget {
                           bottomRight: Radius.circular(isMe ? 4 : 20),
                         ),
                         boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 1,
-                            offset: const Offset(0, 1),
-                          ),
+                          if (theme.brightness == Brightness.light)
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              blurRadius: 2,
+                              offset: const Offset(0, 1),
+                            ),
                         ],
                       ),
                       child: IntrinsicWidth(
@@ -88,9 +87,9 @@ class ChatMessageBubble extends StatelessWidget {
                                 child: Text(
                                   message.senderName,
                                   style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12,
-                                    color: isMe ? colorScheme.onPrimaryContainer : colorScheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
+                                    color: isMe ? colorScheme.onPrimary.withValues(alpha: 0.8) : colorScheme.primary,
                                   ),
                                 ),
                               ),
@@ -106,15 +105,16 @@ class ChatMessageBubble extends StatelessWidget {
                                   fileName: message.fileName,
                                   fileUrl: message.fileUrl,
                                   fileService: fileService,
+                                  isMe: isMe,
                                 ),
                             ],
                             if (_shouldShowText(message))
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   14,
-                                  message.hasAttachment && message.isImage ? 6 : 10,
+                                  message.hasAttachment && message.isImage ? 8 : 10,
                                   14,
-                                  message.reactions.isNotEmpty ? 4 : 6,
+                                  message.reactions.isNotEmpty ? 4 : 8,
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +127,7 @@ class ChatMessageBubble extends StatelessWidget {
                                         fontStyle: message.isDeleted ? FontStyle.italic : FontStyle.normal,
                                         color: message.isDeleted 
                                             ? colorScheme.onSurfaceVariant 
-                                            : (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurface),
+                                            : (isMe ? colorScheme.onPrimary : colorScheme.onSurface),
                                       ),
                                     ),
                                     if (message.isEdited && !message.isDeleted)
@@ -135,7 +135,7 @@ class ChatMessageBubble extends StatelessWidget {
                                         '(edited)',
                                         style: TextStyle(
                                           fontSize: 10,
-                                          color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
+                                          color: (isMe ? colorScheme.onPrimary : colorScheme.onSurfaceVariant)
                                               .withValues(alpha: 0.5),
                                         ),
                                       ),
@@ -143,7 +143,7 @@ class ChatMessageBubble extends StatelessWidget {
                                 ),
                               ),
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 0, 10, 8),
+                              padding: const EdgeInsets.fromLTRB(14, 0, 12, 8),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 mainAxisAlignment: MainAxisAlignment.end,
@@ -154,8 +154,8 @@ class ChatMessageBubble extends StatelessWidget {
                                         : '',
                                     style: TextStyle(
                                       fontSize: 10,
-                                      color: (isMe ? colorScheme.onPrimaryContainer : colorScheme.onSurfaceVariant)
-                                          .withValues(alpha: 0.7),
+                                      color: (isMe ? colorScheme.onPrimary : colorScheme.onSurfaceVariant)
+                                          .withValues(alpha: 0.6),
                                     ),
                                   ),
                                 ],
@@ -396,8 +396,14 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
           ),
         ),
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 280, maxHeight: 280),
+      child: Container(
+        margin: const EdgeInsets.all(4),
+        constraints: const BoxConstraints(maxWidth: 280, maxHeight: 320),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: _loading
             ? const SizedBox(
                 width: 200,
@@ -409,7 +415,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
                 : const SizedBox(
                     width: 200,
                     height: 120,
-                    child: Center(child: Icon(Icons.broken_image_outlined)),
+                    child: Center(child: Icon(Icons.broken_image_rounded, size: 32)),
                   ),
       ),
     );
@@ -421,24 +427,28 @@ class _FileAttachment extends StatelessWidget {
     required this.fileName,
     required this.fileUrl,
     required this.fileService,
+    required this.isMe,
   });
 
   final String fileName;
   final String fileUrl;
   final ClassroomFileService fileService;
+  final bool isMe;
 
   IconData get _icon {
     final lower = fileName.toLowerCase();
-    if (lower.endsWith('.pdf')) return Icons.picture_as_pdf;
-    if (lower.endsWith('.doc') || lower.endsWith('.docx')) return Icons.description;
-    if (lower.endsWith('.xls') || lower.endsWith('.xlsx')) return Icons.table_chart;
-    if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return Icons.slideshow;
-    return Icons.insert_drive_file;
+    if (lower.endsWith('.pdf')) return Icons.picture_as_pdf_rounded;
+    if (lower.endsWith('.doc') || lower.endsWith('.docx')) return Icons.description_rounded;
+    if (lower.endsWith('.xls') || lower.endsWith('.xlsx')) return Icons.table_chart_rounded;
+    if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return Icons.slideshow_rounded;
+    return Icons.insert_drive_file_rounded;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return InkWell(
       onTap: () => Navigator.push(
         context,
@@ -449,12 +459,18 @@ class _FileAttachment extends StatelessWidget {
           ),
         ),
       ),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         margin: const EdgeInsets.all(4),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.5),
+          color: isMe 
+              ? colorScheme.onPrimary.withValues(alpha: 0.1) 
+              : colorScheme.primary.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: (isMe ? colorScheme.onPrimary : colorScheme.primary).withValues(alpha: 0.1),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -462,10 +478,10 @@ class _FileAttachment extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                color: (isMe ? colorScheme.onPrimary : colorScheme.primary).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(_icon, size: 24, color: theme.colorScheme.primary),
+              child: Icon(_icon, size: 24, color: isMe ? colorScheme.onPrimary : colorScheme.primary),
             ),
             const SizedBox(width: 12),
             Flexible(
@@ -476,22 +492,32 @@ class _FileAttachment extends StatelessWidget {
                     fileName.isNotEmpty ? fileName : 'Attachment',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold, 
+                      fontSize: 13,
+                      color: isMe ? colorScheme.onPrimary : colorScheme.onSurface,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Tap to open',
-                    style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                    style: TextStyle(
+                      fontSize: 11, 
+                      color: (isMe ? colorScheme.onPrimary : colorScheme.onSurfaceVariant).withValues(alpha: 0.7),
+                    ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            Icon(Icons.open_in_new, size: 16, color: theme.colorScheme.onSurfaceVariant),
+            Icon(
+              Icons.open_in_new_rounded, 
+              size: 16, 
+              color: (isMe ? colorScheme.onPrimary : colorScheme.onSurfaceVariant).withValues(alpha: 0.5),
+            ),
           ],
         ),
       ),
     );
   }
-
 }

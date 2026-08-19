@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../../../core/style/virtual_class_theme.dart';
 import '../../../widgets/header_gradient.dart';
 import '../../../models/user.dart';
 import '../../../services/api_service.dart';
@@ -109,6 +108,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('New group'),
@@ -128,34 +128,46 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
               ),
             )
-                : const Text('Create', style: TextStyle(color: Colors.white),
+                : const Text('Create', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: TextField(
               controller: nameCtrl,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Group name',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.groups_outlined),
+                hintText: 'Enter group name',
+                prefixIcon: const Icon(Icons.groups_rounded),
+                filled: true,
+                fillColor: theme.colorScheme.surfaceContainerLow,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ),
           if (selectedUsers.isNotEmpty)
-            SizedBox(
-              height: 72,
+            Container(
+              height: 90,
+              margin: const EdgeInsets.only(bottom: 8),
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: selectedUsers.values
                     .map(
                       (user) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        padding: const EdgeInsets.only(right: 16),
                         child: Column(
                           children: [
                             Stack(
@@ -164,30 +176,36 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                                 ChatAvatar(
                                   name: user.fullName,
                                   imageUrl: user.avatarUrl,
-                                  radius: 22,
+                                  radius: 24,
                                 ),
                                 Positioned(
-                                  right: -4,
-                                  top: -4,
+                                  right: -2,
+                                  top: -2,
                                   child: GestureDetector(
                                     onTap: () => _toggleUser(user),
-                                    child: const CircleAvatar(
+                                    child: CircleAvatar(
                                       radius: 10,
-                                      child: Icon(Icons.close, size: 12),
+                                      backgroundColor: theme.colorScheme.error,
+                                      foregroundColor: theme.colorScheme.onError,
+                                      child: const Icon(Icons.close_rounded, size: 12),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             SizedBox(
-                              width: 56,
+                              width: 60,
                               child: Text(
-                                user.fullName,
+                                user.fullName.split(' ').first,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 11),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: theme.colorScheme.onSurface,
+                                ),
                               ),
                             ),
                           ],
@@ -198,32 +216,47 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: SearchBar(
               controller: searchCtrl,
               hintText: 'Search participants',
-              leading: const Icon(Icons.search),
+              leading: const Icon(Icons.search_rounded),
+              elevation: const WidgetStatePropertyAll(0),
+              backgroundColor: WidgetStatePropertyAll(theme.colorScheme.surfaceContainerHigh),
+              padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
             ),
           ),
           Expanded(
             child: loading
                 ? const Center(child: CircularProgressIndicator())
-                : ListView.separated(
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
                     itemCount: users.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
                     itemBuilder: (context, index) {
                       final user = users[index];
-                      final selected = selectedUsers.containsKey(user.id);
-                      return CheckboxListTile(
-                        value: selected,
-                        onChanged: (_) => _toggleUser(user),
-                        secondary: ChatAvatar(
-                          name: user.fullName,
-                          imageUrl: user.avatarUrl,
+                      final isSelected = selectedUsers.containsKey(user.id);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                        child: CheckboxListTile(
+                          value: isSelected,
+                          onChanged: (_) => _toggleUser(user),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                          secondary: ChatAvatar(
+                            name: user.fullName,
+                            imageUrl: user.avatarUrl,
+                            radius: 20,
+                          ),
+                          title: Text(
+                            user.fullName,
+                            style: TextStyle(
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(user.email, style: const TextStyle(fontSize: 12)),
+                          controlAffinity: ListTileControlAffinity.trailing,
+                          activeColor: theme.colorScheme.primary,
                         ),
-                        title: Text(user.fullName),
-                        subtitle: Text(user.email),
-                        controlAffinity: ListTileControlAffinity.trailing,
                       );
                     },
                   ),
