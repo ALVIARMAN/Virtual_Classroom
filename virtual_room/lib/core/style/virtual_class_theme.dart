@@ -53,6 +53,7 @@ class VirtualClassTheme {
         elevation: 0,
         centerTitle: true,
         scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
           color: Colors.white,
           fontSize: 20,
@@ -146,6 +147,7 @@ class VirtualClassTheme {
         elevation: 0,
         centerTitle: true,
         scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         titleTextStyle: TextStyle(
           color: Colors.white,
           fontSize: 20,
