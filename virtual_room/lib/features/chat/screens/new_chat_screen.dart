@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
-import '../../../core/style/virtual_class_theme.dart';
 import '../../../widgets/header_gradient.dart';
 import '../../../models/user.dart';
 import '../../../services/api_service.dart';

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/style/virtual_class_theme.dart';
 import '../../../screens/meeting/call_screen.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/websocket_service.dart';
@@ -591,30 +592,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           children: [
             if (showAppBar)
               Container(
-                decoration: const BoxDecoration(gradient: VirtualClassTheme.headerGradient),
-                child: AppBar(
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  scrolledUnderElevation: 0,
-                  surfaceTintColor: Colors.transparent,
-                  title: const Text(
-                    'Chats',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                height: kToolbarHeight + MediaQuery.of(context).padding.top,
+                decoration: BoxDecoration(
+                  gradient: VirtualClassTheme.headerGradient,
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 20),
+                      const Expanded(
+                        child: Text(
+                          'Chats',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 20,
+                          ),
+                        ),
+                      ),
+                      AppBarAction(
+                        icon: Icons.add_circle_outline,
+                        onPressed: _openNewChat,
+                        tooltip: 'New Chat',
+                      ),
+                      AppBarAction(
+                        icon: Icons.refresh,
+                        onPressed: _loadConversations,
+                        tooltip: 'Refresh',
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                   ),
-                  automaticallyImplyLeading: false,
-                  actions: [
-                    AppBarAction(
-                      icon: Icons.add_circle_outline,
-                      onPressed: _openNewChat,
-                      tooltip: 'New Chat',
-                    ),
-                    AppBarAction(
-                      icon: Icons.refresh,
-                      onPressed: _loadConversations,
-                      tooltip: 'Refresh',
-                    ),
-                    const SizedBox(width: 8),
-                  ],
                 ),
               )
             else
@@ -845,80 +854,84 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Column(
       children: [
+        // Custom Header with Gradient
         Container(
-          decoration: const BoxDecoration(gradient: VirtualClassTheme.headerGradient),
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            surfaceTintColor: Colors.transparent,
-            leading: showBack
-                ? AppBarAction(
+          height: kToolbarHeight + MediaQuery.of(context).padding.top,
+          decoration: BoxDecoration(
+            gradient: VirtualClassTheme.headerGradient,
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Row(
+              children: [
+                if (showBack)
+                  AppBarAction(
                     icon: Icons.arrow_back,
                     onPressed: () => setState(() => selected = null),
                   )
-                : Center(
-                  child: Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: ChatAvatar(
-                        name: conversation.title,
-                        imageUrl: conversation.avatarUrl,
-                        isGroup: conversation.type == 'GROUP',
-                        radius: 20,
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 12),
+                    child: ChatAvatar(
+                      name: conversation.title,
+                      imageUrl: conversation.avatarUrl,
+                      isGroup: conversation.type == 'GROUP',
+                      radius: 20,
+                    ),
+                  ),
+                Expanded(
+                  child: InkWell(
+                    onTap: () {}, // Show contact/group info
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            conversation.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontSize: 17,
+                            ),
+                          ),
+                          Text(
+                            typingText.isNotEmpty
+                                ? typingText
+                                : conversation.type == 'GROUP'
+                                    ? 'Group chat'
+                                    : 'Online',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: 0.8),
+                              fontWeight: typingText.isNotEmpty ? FontWeight.bold : FontWeight.normal,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                  ),
                 ),
-            title: InkWell(
-              onTap: () {}, // Show contact/group info
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      conversation.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontSize: 17,
-                      ),
-                    ),
-                    Text(
-                      typingText.isNotEmpty
-                          ? typingText
-                          : conversation.type == 'GROUP'
-                              ? 'Group chat'
-                              : 'Online',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white.withValues(alpha: 0.8),
-                        fontWeight: typingText.isNotEmpty ? FontWeight.bold : FontWeight.normal,
-                      ),
-                    ),
-                  ],
+                AppBarAction(
+                  icon: Icons.call_rounded,
+                  onPressed: () => _startCall(false),
+                  tooltip: 'Audio call',
                 ),
-              ),
+                AppBarAction(
+                  icon: Icons.videocam_rounded,
+                  onPressed: () => _startCall(true),
+                  tooltip: 'Video call',
+                ),
+                AppBarAction(
+                  icon: Icons.more_vert_rounded,
+                  onPressed: () {},
+                ),
+                const SizedBox(width: 8),
+              ],
             ),
-            actions: [
-              AppBarAction(
-                icon: Icons.call_rounded,
-                onPressed: () => _startCall(false),
-                tooltip: 'Audio call',
-              ),
-              AppBarAction(
-                icon: Icons.videocam_rounded,
-                onPressed: () => _startCall(true),
-                tooltip: 'Video call',
-              ),
-              AppBarAction(
-                icon: Icons.more_vert_rounded,
-                onPressed: () {},
-              ),
-              const SizedBox(width: 4),
-            ],
           ),
         ),
         Expanded(
