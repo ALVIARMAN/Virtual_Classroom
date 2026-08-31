@@ -90,8 +90,12 @@ class LiveKitService extends ChangeNotifier {
           notifyListeners();
         }
       })
+      ..on<TrackPublishedEvent>((event) => notifyListeners())
+      ..on<TrackUnpublishedEvent>((event) => notifyListeners())
       ..on<TrackSubscribedEvent>((event) => notifyListeners())
-      ..on<TrackUnsubscribedEvent>((event) => notifyListeners());
+      ..on<TrackUnsubscribedEvent>((event) => notifyListeners())
+      ..on<TrackMutedEvent>((event) => notifyListeners())
+      ..on<TrackUnmutedEvent>((event) => notifyListeners());
   }
 
   void _cleanup() {

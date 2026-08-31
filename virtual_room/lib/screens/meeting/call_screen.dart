@@ -119,7 +119,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   }
 
   Widget _buildCallLayout(Room room) {
-    final participants = [
+    final List<Participant> participants = [
       if (room.localParticipant != null) room.localParticipant!,
       ...room.remoteParticipants.values,
     ];
@@ -129,13 +129,14 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     VideoTrack? screenShareTrack;
 
     for (var p in participants) {
-      if (p is Participant) {
-        final pub = p.videoTrackPublications.where((pub) => pub.source == TrackSource.screenShareVideo && pub.track != null).firstOrNull;
-        if (pub != null) {
-          screenShareParticipant = p;
-          screenShareTrack = pub.track as VideoTrack;
-          break;
-        }
+      final pub = p.videoTrackPublications
+          .where((pub) => pub.isScreenShare && pub.track != null)
+          .firstOrNull;
+          
+      if (pub != null && pub.track is VideoTrack) {
+        screenShareParticipant = p;
+        screenShareTrack = pub.track as VideoTrack;
+        break;
       }
     }
 
