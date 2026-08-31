@@ -282,7 +282,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     try {
       final meeting = await api.createMeeting(
-        type: conversation.type == 'GROUP' ? 'GROUP' : 'DIRECT',
+        type: conversation.type.toUpperCase() == 'GROUP' ? 'GROUP' : 'DIRECT',
       );
 
       WebSocketService.instance.sendCallInvite(
@@ -381,7 +381,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _openGroupSettings() async {
     final conversation = selected;
-    if (conversation == null || conversation.type != 'GROUP') return;
+    if (conversation == null) return;
+    if (conversation.type.toUpperCase() != 'GROUP') return;
 
     final result = await Navigator.push(
       context,
@@ -726,7 +727,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           leading: ChatAvatar(
                             name: conversation.title,
                             imageUrl: conversation.avatarUrl,
-                            isGroup: conversation.type == 'GROUP',
+                            isGroup: conversation.type.toUpperCase() == 'GROUP',
                             radius: 26,
                           ),
                           title: Text(
@@ -893,50 +894,55 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   AppBarAction(
                     icon: Icons.arrow_back,
                     onPressed: () => setState(() => selected = null),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 12),
-                    child: ChatAvatar(
-                      name: conversation.title,
-                      imageUrl: conversation.avatarUrl,
-                      isGroup: conversation.type == 'GROUP',
-                      radius: 20,
-                    ),
                   ),
                 Expanded(
                   child: InkWell(
-                    onTap: conversation.type == 'GROUP' ? _openGroupSettings : null,
+                    onTap: conversation.type.toUpperCase() == 'GROUP' ? () => _openGroupSettings() : null,
                     borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            conversation.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              fontSize: 17,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.max,
+                      children: [
+                        if (!showBack)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 16, right: 12),
+                            child: ChatAvatar(
+                              name: conversation.title,
+                              imageUrl: conversation.avatarUrl,
+                              isGroup: conversation.type.toUpperCase() == 'GROUP',
+                              radius: 20,
                             ),
                           ),
-                          Text(
-                            typingText.isNotEmpty
-                                ? typingText
-                                : conversation.type == 'GROUP'
-                                    ? 'Group chat'
-                                    : 'Online',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontWeight: typingText.isNotEmpty ? FontWeight.bold : FontWeight.normal,
-                            ),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                conversation.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              Text(
+                                typingText.isNotEmpty
+                                    ? typingText
+                                    : conversation.type.toUpperCase() == 'GROUP'
+                                        ? 'Group chat'
+                                        : 'Online',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontWeight: typingText.isNotEmpty ? FontWeight.bold : FontWeight.normal,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -952,7 +958,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 AppBarAction(
                   icon: Icons.more_vert_rounded,
-                  onPressed: conversation.type == 'GROUP' ? _openGroupSettings : () {},
+                  onPressed: conversation.type.toUpperCase() == 'GROUP' ? () => _openGroupSettings() : () {},
                 ),
                 const SizedBox(width: 8),
               ],
@@ -1025,7 +1031,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                   child: ChatMessageBubble(
                                     message: message,
                                     isMe: isMe,
-                                    showSenderName: !isMe && conversation.type == 'GROUP',
+                                    showSenderName: !isMe && conversation.type.toUpperCase() == 'GROUP',
                                     onEdit: () => _startEditing(message),
                                     onDelete: () => _deleteMessage(message),
                                     onReact: (emoji) => _react(message, emoji),
