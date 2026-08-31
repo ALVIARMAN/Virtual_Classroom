@@ -20,6 +20,7 @@ import '../data/chat_repository.dart';
 import 'new_chat_screen.dart';
 import '../widgets/chat_avatar.dart';
 import '../widgets/chat_message_bubble.dart';
+import 'group_settings_screen.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -376,6 +377,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (!mounted || conversation == null) return;
     await _loadConversations();
     await _selectConversation(conversation);
+  }
+
+  Future<void> _openGroupSettings() async {
+    final conversation = selected;
+    if (conversation == null || conversation.type != 'GROUP') return;
+
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GroupSettingsScreen(conversation: conversation, me: me),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == 'deleted' || result == 'left') {
+      setState(() => selected = null);
+      await _loadConversations();
+    } else if (result is Conversation) {
+      setState(() => selected = result);
+      await _loadConversations();
+    }
   }
 
   Future<void> _send({PlatformFile? file}) async {
@@ -883,7 +906,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                 Expanded(
                   child: InkWell(
-                    onTap: () {}, // Show contact/group info
+                    onTap: conversation.type == 'GROUP' ? _openGroupSettings : null,
                     borderRadius: BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -929,7 +952,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 AppBarAction(
                   icon: Icons.more_vert_rounded,
-                  onPressed: () {},
+                  onPressed: conversation.type == 'GROUP' ? _openGroupSettings : () {},
                 ),
                 const SizedBox(width: 8),
               ],

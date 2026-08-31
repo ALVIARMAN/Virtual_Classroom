@@ -130,6 +130,93 @@ class ConversationListCreateView(APIView):
         )
 
 
+class ConversationDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        conversation = get_object_or_404(Conversation, pk=pk)
+        
+        # Check if user is a member
+        if not ConversationMember.objects.filter(conversation=conversation, user=request.user).exists():
+            raise PermissionDenied("You are not a member of this conversation.")
+            
+        if conversation.type != Conversation.Type.GROUP:
+            return Response(
+                {'detail': 'Only group chats can be renamed.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        name = request.data.get('name', '').strip()
+        if not name:
+            return Response({'detail': 'Name is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        conversation.name = name
+        conversation.save()
+
+        return Response(ConversationSerializer(conversation, context={'request': request}).data)
+
+    def delete(self, request, pk):
+        conversation = get_object_or_404(Conversation, pk=pk)
+        
+        # Check if user is a member
+        # In a real app, maybe only the creator/admin can delete, but for now any member can delete the group
+        if not ConversationMember.objects.filter(conversation=conversation, user=request.user).exists():
+            raise PermissionDenied("You are not a member of this conversation.")
+
+        conversation.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConversationMemberView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        conversation = get_object_or_404(Conversation, pk=pk)
+        
+        if not ConversationMember.objects.filter(conversation=conversation, user=request.user).exists():
+            raise PermissionDenied("You are not a member of this conversation.")
+
+        participant_ids = request.data.get('participant_ids', [])
+        if not isinstance(participant_ids, list):
+            return Response({'detail': 'participant_ids must be a list.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        for uid in participant_ids:
+            user = User.objects.filter(pk=uid).first()
+            if user:
+                ConversationMember.objects.get_or_create(
+                    conversation=conversation,
+                    user=user,
+                )
+        
+        return Response(
+            ConversationSerializer(conversation, context={'request': request}).data,
+            status=status.HTTP_200_OK
+        )
+
+    def delete(self, request, pk, user_pk=None):
+        conversation = get_object_or_404(Conversation, pk=pk)
+        
+        # Check if user is a member
+        if not ConversationMember.objects.filter(conversation=conversation, user=request.user).exists():
+            raise PermissionDenied("You are not a member of this conversation.")
+
+        # If user_pk is provided, remove that specific user. 
+        # Otherwise, the user is leaving (remove request.user).
+        target_user_id = user_pk if user_pk else request.user.id
+        
+        member = ConversationMember.objects.filter(conversation=conversation, user_id=target_user_id).first()
+        if member:
+            member.delete()
+            
+            # If no members left in group, maybe delete group? 
+            # Or just leave it. For now, just delete membership.
+            if conversation.type == Conversation.Type.GROUP and not conversation.members.exists():
+                conversation.delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class ConversationMessageListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = MessageSerializer

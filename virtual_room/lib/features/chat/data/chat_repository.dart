@@ -95,6 +95,52 @@ class ChatRepository {
     }
   }
 
+  Future<Conversation> renameConversation(String id, String newName) async {
+    try {
+      final res = await _dio.patch('/chat/conversations/$id/', data: {
+        'name': newName.trim(),
+      });
+      return Conversation.fromJson(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteConversation(String id) async {
+    try {
+      await _dio.delete('/chat/conversations/$id/');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Conversation> addMembers(String id, List<int> participantIds) async {
+    try {
+      final res = await _dio.post('/chat/conversations/$id/members/', data: {
+        'participant_ids': participantIds,
+      });
+      return Conversation.fromJson(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> removeMember(String id, String userId) async {
+    try {
+      await _dio.delete('/chat/conversations/$id/members/$userId/');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<void> leaveConversation(String id) async {
+    try {
+      await _dio.delete('/chat/conversations/$id/members/');
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<ChatMessage> toggleReaction(String messageId, String emoji) async {
     try {
       final res = await _dio.post('/chat/messages/$messageId/react/', data: {

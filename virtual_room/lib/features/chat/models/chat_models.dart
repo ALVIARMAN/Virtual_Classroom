@@ -1,3 +1,5 @@
+import '../../../models/user.dart';
+
 class ChatMessage {
   final String id;
   final String conversationId;
@@ -99,6 +101,7 @@ class Conversation {
   final String avatarUrl;
   final ChatMessage? lastMessage;
   final int unreadCount;
+  final List<User> participants;
 
   Conversation({
     required this.id,
@@ -108,6 +111,7 @@ class Conversation {
     this.avatarUrl = '',
     required this.lastMessage,
     required this.unreadCount,
+    this.participants = const [],
   });
 
   String get title {
@@ -127,5 +131,10 @@ class Conversation {
             ? ChatMessage.fromJson(Map<String, dynamic>.from(json['last_message'] as Map))
             : null,
         unreadCount: json['unread_count'] is int ? json['unread_count'] as int : 0,
+        participants: json['participants'] is List
+            ? (json['participants'] as List)
+                .map((p) => User.fromJson(Map<String, dynamic>.from(p as Map)))
+                .toList()
+            : [],
       );
 }
