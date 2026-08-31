@@ -125,15 +125,17 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     ];
 
     // Find if anyone is sharing their screen
-    dynamic screenShareParticipant;
+    Participant? screenShareParticipant;
     VideoTrack? screenShareTrack;
 
     for (var p in participants) {
-      final pub = p.videoTrackPublications.where((pub) => pub.source == TrackSource.screenShare && pub.track != null).firstOrNull;
-      if (pub != null) {
-        screenShareParticipant = p;
-        screenShareTrack = pub.track as VideoTrack;
-        break;
+      if (p is Participant) {
+        final pub = p.videoTrackPublications.where((pub) => pub.source == TrackSource.screenShareVideo && pub.track != null).firstOrNull;
+        if (pub != null) {
+          screenShareParticipant = p;
+          screenShareTrack = pub.track as VideoTrack;
+          break;
+        }
       }
     }
 
@@ -174,7 +176,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
+                  color: Colors.black.withValues(alpha: 0.3),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -365,7 +367,7 @@ class _ParticipantTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<dynamic> publications = participant.videoTrackPublications;
+    final List<dynamic> publications = (participant as Participant).videoTrackPublications;
     final videoTracks = publications
         .where((pub) => pub.track != null && pub.track is VideoTrack && pub.source == TrackSource.camera)
         .map((pub) => pub.track as VideoTrack)
