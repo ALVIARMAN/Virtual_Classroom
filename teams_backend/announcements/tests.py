@@ -18,8 +18,7 @@ def teacher_data():
     return {
         'email': 'classroom-teacher@test.com',
         'password': 'Str0ng!PassWord123',
-        'first_name': 'T',
-        'last_name': 'Teacher',
+        'full_name': 'Test Teacher',
         'role': 'TEACHER',
     }
 
@@ -44,8 +43,7 @@ def student_client(api_client):
         {
             'email': email,
             'password': 'Str0ng!PassWord123',
-            'first_name': 'S',
-            'last_name': 'Student',
+            'full_name': 'Test Student',
             'role': 'STUDENT',
         },
         format='json',
@@ -63,7 +61,7 @@ def student_client(api_client):
 def classroom_id(auth_client):
     response = auth_client.post(
         reverse('classroom-list'),
-        {'name': 'Math 101', 'description': 'Algebra'},
+        {'name': 'Math 101'},
         format='json',
     )
     assert response.status_code == status.HTTP_201_CREATED

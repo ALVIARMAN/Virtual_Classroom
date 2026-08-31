@@ -298,6 +298,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             token: meeting['token'],
             roomName: meeting['room_name'],
             video: video,
+            meetingId: meeting['id'],
+            isTeacher: true, // Caller is "teacher" of the call
           ),
         );
       }

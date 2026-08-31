@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/style/activity_styles.dart';
 import '../../../../models/post.dart';
 import '../../../../widgets/virtual_class_card.dart';
+import '../../../../widgets/glass_card.dart';
 import '../../shared/screens/file_preview_screen.dart';
 import '../../shared/utils/classroom_date_format.dart';
 import '../../announcement/announcement_editor_screen.dart';
@@ -35,8 +36,9 @@ class ActivityPostCard extends ConsumerWidget {
     final canManage = isAuthor || isTeacher;
     final hasBanner = post.title.isNotEmpty || post.bannerImageUrl != null;
 
-    return VirtualClassCard(
+    return GlassCard(
       padding: EdgeInsets.zero,
+      borderRadius: BorderRadius.circular(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -46,7 +48,7 @@ class ActivityPostCard extends ConsumerWidget {
             child: ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
-                backgroundColor: typeColor.withAlpha(25),
+                backgroundColor: typeColor.withValues(alpha: 0.1),
                 child: Text(
                   post.authorName.isNotEmpty ? post.authorName[0].toUpperCase() : '?',
                   style: TextStyle(color: typeColor, fontWeight: FontWeight.bold),
@@ -61,6 +63,7 @@ class ActivityPostCard extends ConsumerWidget {
                 style: ActivityStyles.getDateStyle(context),
               ),
               trailing: PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert_rounded),
                 onSelected: (val) async {
                   if (val == 'edit') {
                     Navigator.push(
@@ -102,7 +105,7 @@ class ActivityPostCard extends ConsumerWidget {
             Container(
               width: double.infinity,
               margin: const EdgeInsets.only(top: 4, bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
               decoration: BoxDecoration(
                 color: Color(int.parse(post.bannerColor.replaceAll('#', '0xFF'))),
                 image: post.bannerImageUrl != null
@@ -117,10 +120,10 @@ class ActivityPostCard extends ConsumerWidget {
                       post.title,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 26,
+                        fontSize: 28,
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.5,
-                        shadows: [Shadow(color: Colors.black38, blurRadius: 6, offset: Offset(0, 1))],
+                        shadows: [Shadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 2))],
                       ),
                     ),
                   if (post.subheading.isNotEmpty)
@@ -129,8 +132,8 @@ class ActivityPostCard extends ConsumerWidget {
                       child: Text(
                         post.subheading,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
+                          color: Colors.white70,
+                          fontSize: 16,
                           fontWeight: FontWeight.w500,
                           shadows: [Shadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 1))],
                         ),
@@ -148,15 +151,15 @@ class ActivityPostCard extends ConsumerWidget {
                 if (post.content.isNotEmpty && (!hasBanner || post.content.trim() != post.title.trim()))
                   Text(
                     post.content,
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
                   ),
                 if (post.attachments.isNotEmpty) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: post.attachments.map((a) => ActionChip(
-                      avatar: const Icon(Icons.attach_file, size: 16),
+                      avatar: Icon(Icons.attach_file_rounded, size: 16, color: theme.colorScheme.primary),
                       label: Text(a.fileName, style: const TextStyle(fontSize: 12)),
                       onPressed: () => Navigator.push(
                         context,
@@ -167,21 +170,22 @@ class ActivityPostCard extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     )).toList(),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     _ActionButton(
-                      icon: Icons.thumb_up_outlined,
+                      icon: Icons.thumb_up_rounded,
                       label: '${post.reactionCount}',
                       onPressed: onReact,
                       color: typeColor,
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 20),
                     _ActionButton(
-                      icon: Icons.comment_outlined,
+                      icon: Icons.comment_rounded,
                       label: '${post.commentCount}',
                       onPressed: onComment,
                       color: typeColor,
@@ -190,8 +194,8 @@ class ActivityPostCard extends ConsumerWidget {
                 ),
                 if (post.comments.isNotEmpty) ...[
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8.0),
-                    child: Divider(),
+                    padding: EdgeInsets.symmetric(vertical: 12.0),
+                    child: Divider(height: 1),
                   ),
                   for (final comment in post.comments)
                     _CommentTile(

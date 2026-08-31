@@ -125,6 +125,7 @@ class _ClassSettingsScreenState extends ConsumerState<ClassSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(classroomSessionProvider(widget.classId));
+    final theme = Theme.of(context);
 
     return session.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -133,159 +134,171 @@ class _ClassSettingsScreenState extends ConsumerState<ClassSettingsScreen> {
         _initControllers(data.classroom.name);
         final isCreator = data.classroom.createdById == data.user.id;
 
-        return RoleGuard(
-          user: data.user,
-          permission: ClassroomPermission.viewSettings,
-          fallback: const ClassroomEmptyState(
-            icon: Icons.lock_outline,
-            title: 'Settings are for teachers only',
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                theme.colorScheme.primary.withValues(alpha: 0.1),
+                theme.colorScheme.surface,
+              ],
+            ),
           ),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // General Info
-              VirtualClassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('General Settings', style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 24),
-                    Center(
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 100,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primaryContainer,
-                              shape: BoxShape.circle,
-                              image: _selectedLogo != null && _selectedLogo!.bytes != null
-                                  ? DecorationImage(
-                                      image: MemoryImage(_selectedLogo!.bytes!),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : data.classroom.logoUrl != null
-                                      ? DecorationImage(
-                                          image: NetworkImage(data.classroom.logoUrl!),
-                                          fit: BoxFit.cover,
-                                        )
-                                      : null,
-                            ),
-                            child: _selectedLogo == null && data.classroom.logoUrl == null
-                                ? const Icon(Icons.class_outlined, size: 40)
-                                : null,
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Material(
-                              color: Theme.of(context).colorScheme.primary,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                onTap: _pickLogo,
-                                borderRadius: BorderRadius.circular(20),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(8.0),
-                                  child: Icon(Icons.camera_alt, size: 20, color: Colors.white),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    TextField(
-                      controller: _nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Class Name',
-                        prefixIcon: Icon(Icons.class_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _saving ? null : _updateGeneralSettings,
-                        icon: const Icon(Icons.save),
-                        label: const Text('Save Changes'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Membership Settings
-              VirtualClassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Join Settings', style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 12),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Class Code'),
-                      subtitle: Text(data.classroom.code),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.copy),
-                        onPressed: () {
-                          // TODO: Implement copy to clipboard
-                        },
-                      ),
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Require approval to join'),
-                      value: data.classroom.requiresApproval,
-                      onChanged: _saving ? null : _updateRequiresApproval,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Danger Zone
-              if (isCreator) ...[
-                const Divider(),
-                const SizedBox(height: 8),
-                Text(
-                  'Danger Zone',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.red),
-                ),
-                const SizedBox(height: 12),
+          child: RoleGuard(
+            user: data.user,
+            permission: ClassroomPermission.viewSettings,
+            fallback: const ClassroomEmptyState(
+              icon: Icons.lock_rounded,
+              title: 'Settings are for teachers only',
+            ),
+            child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              children: [
+                // General Info
                 VirtualClassCard(
-                  borderColor: Colors.red.withOpacity(0.3),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Delete this classroom',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      Text('General Settings', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 24),
+                      Center(
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 100,
+                              height: 100,
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primaryContainer,
+                                shape: BoxShape.circle,
+                                image: _selectedLogo != null && _selectedLogo!.bytes != null
+                                    ? DecorationImage(
+                                        image: MemoryImage(_selectedLogo!.bytes!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : data.classroom.logoUrl != null
+                                        ? DecorationImage(
+                                            image: NetworkImage(data.classroom.logoUrl!),
+                                            fit: BoxFit.cover,
+                                          )
+                                        : null,
+                              ),
+                              child: _selectedLogo == null && data.classroom.logoUrl == null
+                                  ? const Icon(Icons.class_rounded, size: 40)
+                                  : null,
+                            ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Material(
+                                color: theme.colorScheme.primary,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: _pickLogo,
+                                  borderRadius: BorderRadius.circular(20),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(8.0),
+                                    child: Icon(Icons.camera_alt_rounded, size: 20, color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Once you delete a classroom, there is no going back. Please be certain.',
-                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      const SizedBox(height: 24),
+                      TextField(
+                        controller: _nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Class Name',
+                          prefixIcon: Icon(Icons.class_rounded),
+                        ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: _saving ? null : _deleteClassroom,
-                          icon: const Icon(Icons.delete_forever),
-                          label: const Text('Delete Classroom'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red,
-                            side: const BorderSide(color: Colors.red),
-                          ),
+                        child: FilledButton.icon(
+                          onPressed: _saving ? null : _updateGeneralSettings,
+                          icon: const Icon(Icons.save_rounded),
+                          label: const Text('Save Changes'),
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 16),
+
+                // Membership Settings
+                VirtualClassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Join Settings', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 12),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Class Code', style: TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(data.classroom.code, style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 18, letterSpacing: 1)),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.copy_rounded),
+                          onPressed: () {
+                            // TODO: Implement copy to clipboard
+                          },
+                        ),
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Require approval to join'),
+                        value: data.classroom.requiresApproval,
+                        onChanged: _saving ? null : _updateRequiresApproval,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Danger Zone
+                if (isCreator) ...[
+                  const Divider(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Danger Zone',
+                    style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.error, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  VirtualClassCard(
+                    borderColor: theme.colorScheme.error.withValues(alpha: 0.3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Delete this classroom',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Once you delete a classroom, there is no going back. Please be certain.',
+                          style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _saving ? null : _deleteClassroom,
+                            icon: const Icon(Icons.delete_forever_rounded),
+                            label: const Text('Delete Classroom'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: theme.colorScheme.error,
+                              side: BorderSide(color: theme.colorScheme.error),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },

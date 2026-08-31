@@ -83,6 +83,8 @@ class IncomingCallScreen extends ConsumerWidget {
                         token: meetingData['token'],
                         roomName: meetingData['room_name'],
                         video: isVideo,
+                        meetingId: meetingData['id'],
+                        isTeacher: false, // Receiver is not the creator
                       ),
                     );
                   } catch (e) {

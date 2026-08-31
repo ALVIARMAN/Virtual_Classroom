@@ -74,6 +74,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final session = ref.watch(classroomSessionProvider(widget.classId));
     final feed = ref.watch(activityFeedProvider(widget.classId));
 
@@ -92,7 +93,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         data: (posts) => RefreshIndicator(
           onRefresh: () => ref.read(activityFeedProvider(widget.classId).notifier).refresh(),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
               AnnouncementComposer(
                 classId: widget.classId,
@@ -105,16 +106,16 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
                   }
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               if (posts.isEmpty)
                 const ClassroomEmptyState(
-                  icon: Icons.campaign_outlined,
+                  icon: Icons.campaign_rounded,
                   title: 'No announcements yet',
                   subtitle: 'Class updates and assignment notifications will appear here.',
                 ),
               for (final post in posts)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: ActivityPostCard(
                     classId: widget.classId,
                     post: post,

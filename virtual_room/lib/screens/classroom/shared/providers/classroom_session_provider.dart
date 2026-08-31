@@ -51,3 +51,8 @@ final classroomSessionProvider =
     AsyncNotifierProvider.family<ClassroomSessionNotifier, ClassroomSession, String>(
   ClassroomSessionNotifier.new,
 );
+
+final activeMeetingProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, classId) async {
+  final api = ref.read(apiServiceProvider);
+  return api.getActiveMeeting(classId);
+});

@@ -100,6 +100,8 @@ class _TeacherAssignmentsBodyState extends ConsumerState<_TeacherAssignmentsBody
     final theme = Theme.of(context);
 
     return Scaffold(
+      primary: false,
+      backgroundColor: Colors.transparent,
       body: Column(
         children: [
           TabBar(
@@ -123,7 +125,7 @@ class _TeacherAssignmentsBodyState extends ConsumerState<_TeacherAssignmentsBody
                   children: [
                     if (items.isEmpty)
                       const ClassroomEmptyState(
-                        icon: Icons.assignment_outlined,
+                        icon: Icons.assignment_rounded,
                         title: 'No assignments in this view',
                         subtitle: 'Create an assignment or switch filters.',
                       ),
@@ -142,7 +144,7 @@ class _TeacherAssignmentsBodyState extends ConsumerState<_TeacherAssignmentsBody
                                       TeacherSubmissionListScreen(assignment: assignment),
                                 ),
                               ),
-                              icon: const Icon(Icons.rule_outlined),
+                              icon: const Icon(Icons.rule_rounded),
                               label: const Text('Submissions'),
                             ),
                             OutlinedButton(
@@ -159,7 +161,7 @@ class _TeacherAssignmentsBodyState extends ConsumerState<_TeacherAssignmentsBody
                             ),
                             IconButton(
                               onPressed: () => _deleteAssignment(assignment),
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const Icon(Icons.delete_outline_rounded),
                               tooltip: 'Delete',
                             ),
                           ],
@@ -277,7 +279,7 @@ class _StudentAssignmentsBodyState extends ConsumerState<_StudentAssignmentsBody
         children: [
           if (filtered.isEmpty)
             ClassroomEmptyState(
-              icon: Icons.assignment_outlined,
+              icon: Icons.assignment_rounded,
               title: 'No ${bucket.name} assignments',
             ),
           for (final item in filtered)
@@ -302,7 +304,7 @@ class _StudentAssignmentsBodyState extends ConsumerState<_StudentAssignmentsBody
                         ),
                       ),
                     ),
-                    icon: const Icon(Icons.open_in_new),
+                    icon: const Icon(Icons.open_in_new_rounded),
                     label: const Text('Open'),
                   ),
                 ],

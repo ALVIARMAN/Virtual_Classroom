@@ -34,7 +34,7 @@ class MembersScreen extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () => ref.read(membersProvider(classId).notifier).refresh(),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
               _Section(title: 'Teachers', members: teachers, isTeacher: isTeacher, classId: classId),
               const SizedBox(height: 16),
@@ -65,10 +65,10 @@ class _Section extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         if (members.isEmpty)
-          const ClassroomEmptyState(icon: Icons.people_outline, title: 'No members in this section'),
+          const ClassroomEmptyState(icon: Icons.people_rounded, title: 'No members in this section'),
         for (final enrollment in members)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -82,6 +82,7 @@ class _Section extends ConsumerWidget {
                 ),
                 title: Text(
                   enrollment.userName.isEmpty ? enrollment.userEmail : enrollment.userName,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle: Text('${enrollment.role} • ${enrollment.status}'),
                 trailing: isTeacher && enrollment.status == 'PENDING'
@@ -90,17 +91,18 @@ class _Section extends ConsumerWidget {
                         children: [
                           IconButton(
                             onPressed: () => _approve(ref, context, enrollment, true),
-                            icon: const Icon(Icons.check),
+                            icon: const Icon(Icons.check_circle_outline_rounded, color: Colors.green),
                           ),
                           IconButton(
                             onPressed: () => _approve(ref, context, enrollment, false),
-                            icon: const Icon(Icons.close),
+                            icon: const Icon(Icons.cancel_outlined, color: Colors.red),
                           ),
                         ],
                       )
                     : Chip(
                         label: Text(enrollment.role),
                         visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
               ),
             ),

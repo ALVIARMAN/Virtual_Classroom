@@ -1014,9 +1014,32 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>?> getActiveMeeting(String classroomId) async {
+    try {
+      final res = await _dio.get(
+        '/meetings/active_classroom_meeting/',
+        queryParameters: {'classroom_id': classroomId},
+      );
+      if (res.statusCode == 204 || res.data == null) return null;
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<Map<String, dynamic>> leaveMeeting(int meetingId) async {
     try {
       final res = await _dio.post('/meetings/$meetingId/leave/');
+      return Map<String, dynamic>.from(res.data as Map);
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> endMeeting(int meetingId) async {
+    try {
+      final res = await _dio.post('/meetings/$meetingId/end/');
       return Map<String, dynamic>.from(res.data as Map);
     } on DioException catch (e) {
       throw ApiException.fromDio(e);

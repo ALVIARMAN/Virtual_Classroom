@@ -10,37 +10,37 @@ The core Google Classroom and MS Teams functionality (Classrooms, Assignments, S
 
 ## Phase Breakdown
 
-### [x] Phase 1: Authentication & User Profiles
+### [Done] Phase 1: Authentication & User Profiles
 - **Status:** Completed
 - **Features:** Login, Registration, JWT Auth, Profile management, Avatars.
 
-### [/] Phase 2: Organization Management
+### [Done] Phase 2: Organization Management
 - **Status:** In Progress
 - **Backend:** Models and API endpoints for Organizations, Departments, and Sessions are ready.
 - **Frontend:** `organization_admin_screen.dart` exists but requires full integration with the backend and UI refinement.
 - **Remaining:** Completing the frontend flows for organization creation and management.
 
-### [x] Phase 3: Core Classroom Structure
+### [Done] Phase 3: Core Classroom Structure
 - **Status:** Completed
 - **Features:** Creating classrooms, joining via code/invite, list views.
 
-### [x] Phase 4: Announcements & Materials
+### [Done] Phase 4: Announcements & Materials
 - **Status:** Completed
 - **Features:** Stream view, posting announcements, attaching resources.
 
-### [x] Phase 5: Assignments & Submissions
+### [Done] Phase 5: Assignments & Submissions
 - **Status:** Completed
 - **Features:** Assignment creation, student submissions, teacher grading, file attachments.
 
-### [x] Phase 6: Real-time Communication (Chat)
+### [Done] Phase 6: Real-time Communication (Chat)
 - **Status:** Completed
 - **Features:** Direct and Classroom chat using WebSockets, message history, attachments.
 
-### [x] Phase 7: Notification System
+### [Done] Phase 7: Notification System
 - **Status:** Completed
 - **Features:** Real-time and persistent notifications for assignments, grades, and messages.
 
-### [x] Phase 8: Resource Library
+### [Done] Phase 8: Resource Library
 - **Status:** Completed
 - **Features:** Storing and organizing course materials and files.
 
@@ -50,11 +50,11 @@ The core Google Classroom and MS Teams functionality (Classrooms, Assignments, S
 - **Frontend:** `calendar_screen.dart` exists but needs to be populated with dynamic data from the API.
 - **Remaining:** Full frontend-backend wiring for class schedules and deadlines.
 
-### [ ] Phase 10: Polishing & Performance
+### [/] Phase 10: Polishing & Performance
 - **Status:** Pending
 - **Tasks:** UI/UX refinements, error handling improvements, caching, and final testing.
 
-### [ ] Optional: Video Call Integration (Zoom/WebRTC)
+### [Done] Optional: Video Call Integration (Zoom/WebRTC)
 - **Status:** Pending
 - **Concept:** Integrating a video call solution for online lectures.
 

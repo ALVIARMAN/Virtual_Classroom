@@ -59,6 +59,7 @@ class _TeacherGrades extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(teacherGradeDashboardProvider(classId));
+    final theme = Theme.of(context);
 
     return dashboard.when(
       loading: () => const ClassroomLoadingSkeleton(),
@@ -69,21 +70,21 @@ class _TeacherGrades extends ConsumerWidget {
       data: (data) => RefreshIndicator(
         onRefresh: () => ref.read(teacherGradeDashboardProvider(classId).notifier).refresh(),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
           children: [
             Row(
               children: [
                 Expanded(
-                  child: Text('Class Overview', style: Theme.of(context).textTheme.titleLarge),
+                  child: Text('Class Overview', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                 ),
                 IconButton(
                   tooltip: 'Export CSV',
                   onPressed: () => _export(context, ref),
-                  icon: const Icon(Icons.download_outlined),
+                  icon: const Icon(Icons.download_rounded),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -92,15 +93,41 @@ class _TeacherGrades extends ConsumerWidget {
                   label: 'Class Average',
                   value: '${data.averagePercentage.toStringAsFixed(1)}%',
                 ),
-                _StatCard(label: 'Graded Assignments', value: data.perAssignmentStats.length.toString()),
+                _StatCard(label: 'Graded', value: data.perAssignmentStats.length.toString()),
                 _StatCard(label: 'Needs Grading', value: data.pendingCount.toString()),
               ],
             ),
-            const SizedBox(height: 20),
-            Text('Per Assignment Stats', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+            if (data.pendingCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Card(
+                  elevation: 2,
+                  shadowColor: theme.colorScheme.primary.withValues(alpha: 0.3),
+                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+                  child: ListTile(
+                    leading: Icon(Icons.fact_check_rounded, color: theme.colorScheme.primary),
+                    title: const Text('Go to Bulk Grading', style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('${data.pendingCount} submissions waiting'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BulkGradeScreen(
+                            classId: classId,
+                            pending: data.pendingItems,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            Text('Per Assignment Stats', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
             if (data.perAssignmentStats.isEmpty)
-              const ClassroomEmptyState(icon: Icons.assignment_outlined, title: 'No assignments graded yet')
+              const ClassroomEmptyState(icon: Icons.assignment_rounded, title: 'No assignments graded yet')
             else
               for (final stats in data.perAssignmentStats)
                 Padding(
@@ -158,53 +185,34 @@ class _TeacherGrades extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Grade Distribution', style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 12),
+                  Text('Grade Distribution', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 16),
                   GradeDistributionChart(distribution: data.distribution),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            if (data.pendingCount > 0)
-              Card(
-                color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.3),
-                child: ListTile(
-                  leading: Icon(Icons.fact_check_outlined, color: Theme.of(context).colorScheme.primary),
-                  title: const Text('Go to Bulk Grading', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('${data.pendingCount} submissions waiting'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => BulkGradeScreen(
-                          classId: classId,
-                          pending: data.pendingItems,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             _PerformerSection(title: 'Top Performers', performers: data.topPerformers),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             _PerformerSection(title: 'Needs Support', performers: data.lowestPerformers),
-            const SizedBox(height: 16),
-            Text('Missing Submissions', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+            Text('Missing Submissions', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
             if (data.missingSubmissions.isEmpty)
               const ClassroomEmptyState(
-                icon: Icons.check_circle_outline,
+                icon: Icons.check_circle_rounded,
                 title: 'Everyone has submitted',
               )
             else
               for (final missing in data.missingSubmissions.take(10))
-                Card(
-                  child: ListTile(
-                    title: Text(missing.studentName),
-                    subtitle: Text(missing.assignmentTitle),
-                    leading: const Icon(Icons.warning_amber_outlined),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Card(
+                    child: ListTile(
+                      title: Text(missing.studentName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(missing.assignmentTitle),
+                      leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                    ),
                   ),
                 ),
           ],
@@ -222,6 +230,7 @@ class _StudentGrades extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final trend = ref.watch(studentClassGradesProvider(classId));
+    final theme = Theme.of(context);
 
     return trend.when(
       loading: () => const ClassroomLoadingSkeleton(),
@@ -238,7 +247,7 @@ class _StudentGrades extends ConsumerWidget {
         return RefreshIndicator(
           onRefresh: () => ref.read(studentClassGradesProvider(classId).notifier).refresh(),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             children: [
               Wrap(
                 spacing: 12,
@@ -252,29 +261,32 @@ class _StudentGrades extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               VirtualClassCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Performance Trend', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 12),
+                    Text('Performance Trend', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
                     GradeTrendChart(points: items),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
+              Text('Recent Grades', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
               if (items.isEmpty)
-                const ClassroomEmptyState(icon: Icons.grade_outlined, title: 'No grades yet'),
+                const ClassroomEmptyState(icon: Icons.grade_rounded, title: 'No grades yet'),
               for (final item in items.reversed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: VirtualClassCard(
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(item.label.isEmpty ? 'Grade' : item.label),
+                      title: Text(item.label.isEmpty ? 'Grade' : item.label, style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text('${item.value} / ${item.maxPoints} points'),
-                      trailing: Text('${item.percentage.toStringAsFixed(0)}%'),
+                      trailing: Text('${item.percentage.toStringAsFixed(0)}%', 
+                        style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ),
                 ),
@@ -297,18 +309,21 @@ class _PerformerSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
+        Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
         if (performers.isEmpty)
           const Text('Not enough data yet')
         else
           for (final p in performers)
-            Card(
-              child: ListTile(
-                leading: CircleAvatar(child: Text(p.studentName.isNotEmpty ? p.studentName[0] : '?')),
-                title: Text(p.studentName),
-                subtitle: Text('${p.gradedCount} graded items'),
-                trailing: Text('${p.averagePercentage}%'),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                child: ListTile(
+                  leading: CircleAvatar(child: Text(p.studentName.isNotEmpty ? p.studentName[0] : '?')),
+                  title: Text(p.studentName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${p.gradedCount} graded items'),
+                  trailing: Text('${p.averagePercentage}%', style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
+                ),
               ),
             ),
       ],

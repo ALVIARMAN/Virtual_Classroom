@@ -17,8 +17,7 @@ def teacher_client(api_client):
         {
             'email': 'attach-teacher@test.com',
             'password': 'Str0ng!PassWord123',
-            'first_name': 'T',
-            'last_name': 'Teacher',
+            'full_name': 'Test Teacher',
             'role': 'TEACHER',
         },
         format='json',

@@ -73,6 +73,39 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
               roomUrl: liveKitUrl,
               token: meeting['token'],
               roomName: meeting['room_name'],
+              meetingId: meeting['id'],
+              isTeacher: true,
+            ),
+          ),
+        );
+      }
+      // Refresh active meeting provider
+      ref.invalidate(activeMeetingProvider(widget.classId));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString())),
+        );
+      }
+    }
+  }
+
+  Future<void> _joinClassMeeting(Map<String, dynamic> meeting) async {
+    try {
+      final api = ApiService();
+      final session = ref.read(classroomSessionProvider(widget.classId)).value;
+      await api.joinMeeting(meeting['id']);
+
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => CallScreen(
+              roomUrl: liveKitUrl,
+              token: meeting['token'],
+              roomName: meeting['room_name'],
+              meetingId: meeting['id'],
+              isTeacher: session?.isTeacher ?? false,
             ),
           ),
         );
@@ -109,6 +142,7 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final session = ref.watch(classroomSessionProvider(widget.classId));
+    final activeMeeting = ref.watch(activeMeetingProvider(widget.classId));
 
     return session.when(
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -141,10 +175,39 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
             scrolledUnderElevation: 0,
             flexibleSpace: const HeaderGradient(),
             actions: [
-              AppBarAction(
-                onPressed: _startClassMeeting,
-                icon: Icons.video_call_rounded,
-                tooltip: 'Start Meeting',
+              activeMeeting.when(
+                data: (meeting) {
+                  if (meeting != null) {
+                    return AppBarAction(
+                      onPressed: () => _joinClassMeeting(meeting),
+                      icon: Icons.video_call_rounded,
+                      tooltip: 'Join Meeting',
+                      color: Colors.greenAccent,
+                    );
+                  }
+                  if (data.isTeacher) {
+                    return AppBarAction(
+                      onPressed: _startClassMeeting,
+                      icon: Icons.video_call_rounded,
+                      tooltip: 'Start Meeting',
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+                loading: () => const Center(
+                  child: Padding(
+                    padding: EdgeInsets.only(right: 16.0),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+                error: (_, __) => const SizedBox.shrink(),
               ),
               const SizedBox(width: 8),
             ],
@@ -152,7 +215,7 @@ class _ClassDetailShellState extends ConsumerState<ClassDetailShell>
               controller: controller,
               isScrollable: true,
               labelColor: Colors.white,
-              unselectedLabelColor: Colors.lightBlueAccent,
+              unselectedLabelColor: Colors.white.withValues(alpha: 0.7),
               indicator: UnderlineTabIndicator(
                 borderSide: const BorderSide(
                   color: Colors.white,

@@ -30,8 +30,7 @@ def teacher_data():
     return {
         'email': 'teacher2@test.com',
         'password': 'Str0ng!PassWord123',
-        'first_name': 'T',
-        'last_name': 'Teacher',
+        'full_name': 'Test Teacher',
         'role': 'TEACHER',
     }
 
@@ -41,7 +40,7 @@ class TestClassrooms:
     def test_create_classroom(self, auth_client):
         response = auth_client.post(
             reverse('classroom-list'),
-            {'name': 'Math 101', 'description': 'Algebra'},
+            {'name': 'Math 101'},
             format='json',
         )
         assert response.status_code == status.HTTP_201_CREATED
@@ -59,8 +58,7 @@ class TestClassrooms:
             {
                 'email': 'student@test.com',
                 'password': 'Str0ng!PassWord123',
-                'first_name': 'S',
-                'last_name': 'Student',
+                'full_name': 'Test Student',
                 'role': 'STUDENT',
             },
             format='json',

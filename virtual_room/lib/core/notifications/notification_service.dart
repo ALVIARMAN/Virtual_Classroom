@@ -119,6 +119,8 @@ class NotificationService {
           token: meetingData['token'],
           roomName: meetingData['room_name'],
           video: isVideo,
+          meetingId: meetingData['id'],
+          isTeacher: false,
         ),
       );
     } catch (e) {

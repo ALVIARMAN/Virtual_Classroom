@@ -10,6 +10,8 @@ class CallScreen extends ConsumerStatefulWidget {
   final String token;
   final String roomName;
   final bool video;
+  final int? meetingId;
+  final bool isTeacher;
 
   const CallScreen({
     super.key,
@@ -17,6 +19,8 @@ class CallScreen extends ConsumerStatefulWidget {
     required this.token,
     required this.roomName,
     this.video = true,
+    this.meetingId,
+    this.isTeacher = false,
   });
 
   @override
@@ -234,6 +238,34 @@ class _CallScreenState extends ConsumerState<CallScreen> {
             icon: const Icon(Icons.screen_share, color: Colors.white),
             onPressed: () => service.toggleScreenShare(),
           ),
+          if (widget.isTeacher && widget.meetingId != null)
+            IconButton(
+              icon: const Icon(Icons.stop_circle_outlined, color: Colors.orange),
+              onPressed: () async {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('End Meeting?'),
+                    content: const Text('This will end the meeting for everyone.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                      TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('End')),
+                    ],
+                  ),
+                );
+                if (confirm == true) {
+                  try {
+                    await ApiService().endMeeting(widget.meetingId!);
+                    service.disconnect();
+                    if (mounted) NavigationService.instance.goBack();
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                    }
+                  }
+                }
+              },
+            ),
           FloatingActionButton(
             backgroundColor: Colors.red,
             child: const Icon(Icons.call_end),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/permissions/classroom_role.dart';
 import '../../../../models/app_models.dart';
 import '../../../../core/permissions/role_guard.dart';
+import '../../../../widgets/virtual_class_card.dart';
 import '../../shared/providers/classroom_session_provider.dart';
 import '../../shared/widgets/classroom_empty_state.dart';
 import '../../shared/widgets/classroom_error_view.dart';
@@ -122,46 +123,61 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
     final session = ref.watch(classroomSessionProvider(widget.classId));
     final documents = ref.watch(documentsProvider(widget.classId));
     final selectedCategory = ref.watch(documentCategoryFilterProvider(widget.classId));
+    final theme = Theme.of(context);
 
     return Scaffold(
+      primary: false,
+      backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.3),
       body: Column(
         children: [
           if (_folderStack.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                children: [
-                  ActionChip(
-                    label: const Text('Root'),
-                    onPressed: _goToRoot,
-                  ),
-                  for (var i = 0; i < _folderStack.length; i++) ...[
-                    const Icon(Icons.chevron_right, size: 16),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
                     ActionChip(
-                      label: Text(_folderStack[i].name),
-                      onPressed: () => _goToCrumb(i),
+                      label: const Text('Root'),
+                      onPressed: _goToRoot,
+                      backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
+                    for (var i = 0; i < _folderStack.length; i++) ...[
+                      const Icon(Icons.chevron_right_rounded, size: 16),
+                      ActionChip(
+                        label: Text(_folderStack[i].name),
+                        onPressed: () => _goToCrumb(i),
+                        backgroundColor: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: TextField(
               controller: _searchCtrl,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Search documents',
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search_rounded),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
               ),
               onChanged: (v) =>
                   ref.read(documentsProvider(widget.classId).notifier).setQuery(v),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -172,6 +188,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                     onSelected: (_) => ref
                         .read(documentCategoryFilterProvider(widget.classId).notifier)
                         .state = null,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
                   for (final c in DocumentCategory.values)
                     Padding(
@@ -182,6 +199,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                         onSelected: (_) => ref
                             .read(documentCategoryFilterProvider(widget.classId).notifier)
                             .state = c,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                       ),
                     ),
                 ],
@@ -202,55 +220,63 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                 return RefreshIndicator(
                   onRefresh: () => ref.read(documentsProvider(widget.classId).notifier).refresh(),
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                     children: [
                       if (items.isEmpty)
                         const ClassroomEmptyState(
-                          icon: Icons.folder_open_outlined,
+                          icon: Icons.folder_open_rounded,
                           title: 'This folder is empty',
                           subtitle: 'Upload files or create subfolders.',
                         ),
                       if (folders.isNotEmpty) ...[
-                        Text('Folders', style: Theme.of(context).textTheme.titleSmall),
+                        Text('Folders', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         for (final folder in folders)
-                          Card(
-                            child: ListTile(
-                              leading: const Icon(Icons.folder_outlined),
-                              title: Text(folder.name),
-                              trailing: const Icon(Icons.chevron_right),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: VirtualClassCard(
                               onTap: () => _openFolder(folder),
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.folder_rounded, size: 32, color: Colors.amber),
+                                title: Text(folder.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                trailing: const Icon(Icons.chevron_right_rounded),
+                              ),
                             ),
                           ),
                         const SizedBox(height: 12),
                       ],
                       if (files.isNotEmpty) ...[
-                        Text('Files', style: Theme.of(context).textTheme.titleSmall),
+                        Text('Files', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                       ],
                       for (final doc in files)
-                        Card(
-                          child: Column(
-                            children: [
-                              ClassroomFileTile(
-                                fileName: doc.name,
-                                fileUrl: doc.fileUrl,
-                                subtitle: DocumentCategory.fromApi(doc.category)?.label ??
-                                    (doc.category.isEmpty ? 'Uncategorized' : doc.category),
-                              ),
-                              RoleGuard(
-                                user: session.value?.user,
-                                permission: ClassroomPermission.manageDocuments,
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: () => _deleteDocument(doc.id),
-                                    icon: const Icon(Icons.delete_outline, size: 18),
-                                    label: const Text('Delete'),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: VirtualClassCard(
+                            child: Column(
+                              children: [
+                                ClassroomFileTile(
+                                  fileName: doc.name,
+                                  fileUrl: doc.fileUrl,
+                                  subtitle: DocumentCategory.fromApi(doc.category)?.label ??
+                                      (doc.category.isEmpty ? 'Uncategorized' : doc.category),
+                                ),
+                                RoleGuard(
+                                  user: session.value?.user,
+                                  permission: ClassroomPermission.manageDocuments,
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton.icon(
+                                      onPressed: () => _deleteDocument(doc.id),
+                                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                                      label: const Text('Delete'),
+                                      style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                     ],
