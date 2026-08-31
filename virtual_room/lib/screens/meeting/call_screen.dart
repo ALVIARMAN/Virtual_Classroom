@@ -4,6 +4,7 @@ import 'package:livekit_client/livekit_client.dart';
 import '../../core/navigation/navigation_service.dart';
 import '../../widgets/header_gradient.dart';
 import '../../services/livekit_service.dart';
+import '../../services/api_service.dart';
 
 class CallScreen extends ConsumerStatefulWidget {
   final String roomUrl;

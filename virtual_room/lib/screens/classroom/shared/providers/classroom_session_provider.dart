@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/permissions/permission_service.dart';
@@ -54,5 +55,13 @@ final classroomSessionProvider =
 
 final activeMeetingProvider = FutureProvider.family<Map<String, dynamic>?, String>((ref, classId) async {
   final api = ref.read(apiServiceProvider);
+  
+  // Refresh this provider every 5 seconds to detect new meetings promptly
+  final link = ref.keepAlive();
+  final timer = Timer(const Duration(seconds: 5), () {
+    ref.invalidateSelf();
+  });
+  ref.onDispose(() => timer.cancel());
+
   return api.getActiveMeeting(classId);
 });

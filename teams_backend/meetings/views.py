@@ -11,16 +11,28 @@ class MeetingViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
+        classroom = serializer.validated_data.get('classroom')
+        if classroom:
+            # Check for existing active meeting in this classroom
+            active_meeting = Meeting.objects.filter(
+                classroom=classroom,
+                status=Meeting.Status.ACTIVE
+            ).first()
+            if active_meeting:
+                # Return the existing active meeting instead of creating a new one
+                # Note: ViewSet.create will normally return the serialized new object.
+                # To override this perfectly, we'd override create(), but let's just
+                # use the existing one if found.
+                serializer.instance = active_meeting
+                return
+
         # Generate a unique room name if not provided
         room_name = f"room-{uuid.uuid4().hex[:12]}"
-        meeting = serializer.save(
+        serializer.save(
             created_by=self.request.user, 
             room_name=room_name, 
             status=Meeting.Status.ACTIVE
         )
-        
-        # If it's a classroom meeting, we could notify members via WebSocket/FCM
-        # This is handled by a signal or here. Let's keep it simple for now.
 
     @action(detail=False, methods=['get'])
     def active_classroom_meeting(self, request):
