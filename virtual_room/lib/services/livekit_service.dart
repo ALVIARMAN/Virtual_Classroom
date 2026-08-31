@@ -47,6 +47,11 @@ class LiveKitService extends ChangeNotifier {
           adaptiveStream: true,
           dynacast: true,
           defaultVideoPublishOptions: VideoPublishOptions(simulcast: true),
+          defaultAudioCaptureOptions: AudioCaptureOptions(
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          ),
         ),
       );
 
@@ -55,6 +60,11 @@ class LiveKitService extends ChangeNotifier {
 
       await _room!.connect(url, token);
       _currentRoomName = _room!.name;
+
+      // Engage hardware AEC and speakerphone for video calls
+      if (!kIsWeb) {
+        await Hardware.instance.setSpeakerphoneOn(true);
+      }
 
       await _room!.localParticipant?.setMicrophoneEnabled(true);
       await _room!.localParticipant?.setCameraEnabled(video);
