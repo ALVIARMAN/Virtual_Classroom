@@ -119,6 +119,28 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   }
 
   Widget _buildCallLayout(Room room) {
+    final participants = [
+      if (room.localParticipant != null) room.localParticipant!,
+      ...room.remoteParticipants.values,
+    ];
+
+    // Find if anyone is sharing their screen
+    dynamic screenShareParticipant;
+    VideoTrack? screenShareTrack;
+
+    for (var p in participants) {
+      final pub = p.videoTrackPublications.where((pub) => pub.source == TrackSource.screenShare && pub.track != null).firstOrNull;
+      if (pub != null) {
+        screenShareParticipant = p;
+        screenShareTrack = pub.track as VideoTrack;
+        break;
+      }
+    }
+
+    if (screenShareTrack != null) {
+      return _buildScreenShareLayout(room, screenShareParticipant, screenShareTrack);
+    }
+
     final remoteParticipants = room.remoteParticipants.values.toList();
     final totalParticipants = (room.localParticipant != null ? 1 : 0) + remoteParticipants.length;
 
@@ -181,6 +203,57 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                 ],
               ),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScreenShareLayout(Room room, dynamic participant, VideoTrack track) {
+    return Column(
+      children: [
+        // The Screen Share
+        Expanded(
+          flex: 3,
+          child: Container(
+            color: Colors.black,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: VideoTrackRenderer(track, fit: VideoViewFit.contain),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '${participant is LocalParticipant ? 'You are' : (participant.name ?? participant.identity)} sharing screen',
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // The participants list at the bottom
+        Container(
+          height: 120,
+          color: Colors.black87,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              if (room.localParticipant != null)
+                SizedBox(width: 100, child: _ParticipantTile(participant: room.localParticipant!, isPiP: true)),
+              ...room.remoteParticipants.values.map(
+                (p) => SizedBox(width: 100, child: _ParticipantTile(participant: p, isPiP: true)),
+              ),
+            ],
           ),
         ),
       ],
@@ -294,7 +367,7 @@ class _ParticipantTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<dynamic> publications = participant.videoTrackPublications;
     final videoTracks = publications
-        .where((pub) => pub.track != null && pub.track is VideoTrack)
+        .where((pub) => pub.track != null && pub.track is VideoTrack && pub.source == TrackSource.camera)
         .map((pub) => pub.track as VideoTrack)
         .toList();
 

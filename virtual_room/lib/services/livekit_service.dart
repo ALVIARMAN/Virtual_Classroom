@@ -131,9 +131,13 @@ class LiveKitService extends ChangeNotifier {
 
   Future<void> toggleScreenShare() async {
     if (_room?.localParticipant != null) {
-      final enabled = _room!.localParticipant!.isScreenShareEnabled();
-      await _room!.localParticipant!.setScreenShareEnabled(!enabled);
-      notifyListeners();
+      try {
+        final enabled = _room!.localParticipant!.isScreenShareEnabled();
+        await _room!.localParticipant!.setScreenShareEnabled(!enabled);
+        notifyListeners();
+      } catch (e) {
+        debugPrint('Error toggling screen share: $e');
+      }
     }
   }
 }
